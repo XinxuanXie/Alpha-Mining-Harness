@@ -1,19 +1,19 @@
 {
-  "generated_at": "2026-11-26T21:25:42",
+  "generated_at": "2026-11-29T19:14:53",
   "generated_by": "tools/backtest/run_null.py",
   "segment": "is",
   "data_version": {
     "panel_range": "2000-01-03 至 2016-12-30",
-    "git_commit": "be77314"
+    "git_commit": "4f75277"
   },
-  "runnable_count": 127,
-  "scored_count": 121,
-  "failed_count": 6,
-  "excluded_count": 73,
+  "runnable_count": 190,
+  "scored_count": 190,
+  "failed_count": 0,
+  "excluded_count": 10,
   "quantiles": {
-    "median": 0.0026076463402988415,
-    "p75": 0.0056402755936309,
-    "p90": 0.009773754579635812,
+    "median": 0.0025206301813106248,
+    "p75": 0.0056397352767481165,
+    "p90": 0.009865796096621941,
     "max": 0.03147278160814589,
     "min": -0.02227345067335684
   },
@@ -208,6 +208,15 @@
       "error": ""
     },
     {
+      "id": "C22",
+      "family": "一、动量",
+      "formula": "(sign(ts_mean(close, 5) / ts_mean(close, 20) - 1) * (close / delay(close, 20) - 1) + sign(ts_mean(close, 10) / ts_mean(close, 60) - 1) * (close / delay(close, 60) - 1) + sign(ts_mean(close, 20) / ts_mean(close, 120) - 1) * (close / delay(close, 120) - 1)) / 3",
+      "ic": -0.004512451222975969,
+      "icir": -0.039416019545021136,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C23",
       "family": "一、动量",
       "formula": "(delay(close, 21) / delay(close, 147) - 1) * gt(rank(ts_mean(volume * close / mktcap, 60)), 0.67)",
@@ -222,6 +231,15 @@
       "formula": "gt(rank(delay(close, 21) / delay(close, 147) - 1), 0.8) * gt(rank(-(close / delay(close, 756) - 1)), 0.8) - gt(rank(-(delay(close, 21) / delay(close, 147) - 1)), 0.8) * gt(rank(close / delay(close, 756) - 1), 0.8)",
       "ic": -0.006010057330094959,
       "icir": -0.07401739887114751,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C25",
+      "family": "一、动量",
+      "formula": "where(rank(个股在面板中首次出现以来的月数) < 0.2, delay(close, 21) / delay(close, 147) - 1, nan)",
+      "ic": 0.008338876510179501,
+      "icir": 0.04458319347938345,
       "status": "scored",
       "error": ""
     },
@@ -289,11 +307,38 @@
       "error": ""
     },
     {
+      "id": "C33",
+      "family": "三、季节性",
+      "formula": "(ts_sum(月收益, 12) - 去年同月月收益) / 11",
+      "ic": 0.003602604365039007,
+      "icir": 0.024801053972920702,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C38",
       "family": "四、波动与风险",
       "formula": "ts_beta(close / delay(close, 1) - 1, mktret, 1260)",
       "ic": -0.01095365142103372,
       "icir": -0.03812842505424222,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C39",
+      "family": "四、波动与风险",
+      "formula": "ts_corr(close / delay(close, 3) - 1, 市场三日收益, 1260) * ts_std(close / delay(close, 3) - 1, 1260) / ts_std(市场三日收益, 1260)",
+      "ic": -0.009494461962190566,
+      "icir": -0.0324097418727493,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C41",
+      "family": "四、波动与风险",
+      "formula": "neg(ts_std(resid_ret, 252))",
+      "ic": 0.004424192526221552,
+      "icir": 0.02277983294416816,
       "status": "scored",
       "error": ""
     },
@@ -307,11 +352,38 @@
       "error": ""
     },
     {
+      "id": "C43",
+      "family": "四、波动与风险",
+      "formula": "ts_mean((月收益 - ts_mean(月收益, 60)) * power(mktret - ts_mean(mktret, 60), 2), 60) / (ts_std(月收益, 60) * power(ts_std(mktret, 60), 2))",
+      "ic": -0.001800454011098331,
+      "icir": -0.013347734569704625,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C44",
+      "family": "四、波动与风险",
+      "formula": "ts_mean((returns - ts_mean(returns, 252)) * power(mktret - ts_mean(mktret, 252), 2), 252) / (ts_std(returns, 252) * power(ts_std(mktret, 252), 2))",
+      "ic": -0.004597363700323006,
+      "icir": -0.03551082692109082,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C45",
       "family": "四、波动与风险",
       "formula": "neg(ts_skew(close / delay(close, 1) - 1, 21))",
       "ic": -0.004116347094447695,
       "icir": -0.047547764596058154,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C46",
+      "family": "四、波动与风险",
+      "formula": "neg(ts_skew(resid_ret, 21))",
+      "ic": 0.00024289502650679413,
+      "icir": 0.0034608070948146524,
       "status": "scored",
       "error": ""
     },
@@ -339,6 +411,51 @@
       "formula": "neg(ts_sum(volume / (mktcap / close), 252))",
       "ic": 0.0037717616714995923,
       "icir": 0.020694947752146583,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C50",
+      "family": "五、流动性与换手",
+      "formula": "ts_slope(月成交量, 60) / ts_mean(月成交量, 60)",
+      "ic": -0.004171463188183695,
+      "icir": -0.05713607301058877,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C51",
+      "family": "五、流动性与换手",
+      "formula": "neg(ts_std(月成交量, 756))",
+      "ic": -0.010604023988303858,
+      "icir": -0.10085384110453795,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C52",
+      "family": "五、流动性与换手",
+      "formula": "neg(ts_std(换手率, 756))",
+      "ic": 0.0035383002829571146,
+      "icir": 0.020604035731702792,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C53",
+      "family": "五、流动性与换手",
+      "formula": "neg(ts_std(换手率, 756) / ts_mean(换手率, 756))",
+      "ic": 0.0016722754938271695,
+      "icir": 0.017525090445027796,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C54",
+      "family": "五、流动性与换手",
+      "formula": "2 * (exp(α) - 1) / (1 + exp(α))",
+      "ic": -0.0010956345620444338,
+      "icir": -0.010782526306815818,
       "status": "scored",
       "error": ""
     },
@@ -379,6 +496,15 @@
       "error": ""
     },
     {
+      "id": "C59",
+      "family": "六、规模与价格水平",
+      "formula": "neg(个股在面板中首次出现以来的月数)",
+      "ic": -0.007875715248285033,
+      "icir": -0.11575609157652907,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C64",
       "family": "九、公司行为",
       "formula": "neg(winsorize(delta(log(mktcap / close), 250)))",
@@ -402,6 +528,15 @@
       "formula": "neg(delta(log(mktcap), 1260) - delta(log(close), 1260))",
       "ic": 0.028040817867899814,
       "icir": 0.26540684865405795,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C67",
+      "family": "二、反转",
+      "formula": "rank(ts_argmax(signed_power(where(returns < 0, ts_std(returns, 20), close), 2), 5)) - 0.5",
+      "ic": 0.0062267420000664655,
+      "icir": 0.06694099136695099,
       "status": "scored",
       "error": ""
     },
@@ -442,11 +577,29 @@
       "error": ""
     },
     {
+      "id": "C72",
+      "family": "二、反转",
+      "formula": "where(adv20 < volume, -1 * ts_rank(abs(delta(close, 7)), 60) * sign(delta(close, 7)), -1)",
+      "ic": -0.0032526746899619596,
+      "icir": -0.05000382867592084,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C73",
       "family": "一、动量",
       "formula": "-1 * rank((ts_sum(open, 5) * ts_sum(returns, 5)) - delay(ts_sum(open, 5) * ts_sum(returns, 5), 10))",
       "ic": 0.005136119360681838,
       "icir": 0.04515480354230542,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C74",
+      "family": "二、反转",
+      "formula": "where(0 < ts_min(delta(close, 1), 5), delta(close, 1), where(ts_max(delta(close, 1), 5) < 0, delta(close, 1), -1 * delta(close, 1)))",
+      "ic": 0.006426565539494514,
+      "icir": 0.06274504293915795,
       "status": "scored",
       "error": ""
     },
@@ -496,6 +649,15 @@
       "error": ""
     },
     {
+      "id": "C80",
+      "family": "二、反转",
+      "formula": "(-1 * rank(ts_rank(close, 10))) * rank(delta(delta(close, 1), 1)) * rank(ts_rank(volume / adv20, 5))",
+      "ic": 0.001642299408881674,
+      "icir": 0.017428267253986066,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C81",
       "family": "十二、K线与日内形态",
       "formula": "-1 * rank(ts_std(abs(close - open), 5) + (close - open) + ts_corr(close, open, 10))",
@@ -523,11 +685,38 @@
       "error": ""
     },
     {
+      "id": "C84",
+      "family": "二、反转",
+      "formula": "where(ts_mean(close, 8) + ts_std(close, 8) < ts_mean(close, 2), -1, where(ts_mean(close, 2) < ts_mean(close, 8) - ts_std(close, 8), 1, where(volume / adv20 >= 1, 1, -1)))",
+      "ic": 0.0026035804309005816,
+      "icir": 0.033493932828913504,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C85",
       "family": "十、量价相关",
       "formula": "-1 * (delta(ts_corr(high, volume, 5), 5) * rank(ts_std(close, 20)))",
       "ic": 0.0025206301813106248,
       "icir": 0.03875210439551625,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C86",
+      "family": "二、反转",
+      "formula": "where(ts_mean(high, 20) < high, -1 * delta(high, 2), 0)",
+      "ic": 0.008373950384106503,
+      "icir": 0.0928107612834614,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C87",
+      "family": "二、反转",
+      "formula": "where(delta(ts_mean(close, 100), 100) / delay(close, 100) <= 0.05, -(close - ts_min(close, 100)), -delta(close, 3))",
+      "ic": 0.014350109208589328,
+      "icir": 0.13911350081275886,
       "status": "scored",
       "error": ""
     },
@@ -541,11 +730,29 @@
       "error": ""
     },
     {
+      "id": "C89",
+      "family": "十、量价相关",
+      "formula": "scale(ts_corr(adv20, low, 5) + ((high + low) / 2) - close)",
+      "ic": 0.0019417735565145323,
+      "icir": 0.027259291729443254,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C90",
       "family": "五、流动性与换手",
       "formula": "(1 - rank(sign(close - delay(close, 1)) + sign(delay(close, 1) - delay(close, 2)) + sign(delay(close, 2) - delay(close, 3)))) * ts_sum(volume, 5) / ts_sum(volume, 20)",
       "ic": 0.0025118835574260787,
       "icir": 0.026279472927637222,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C91",
+      "family": "二、反转",
+      "formula": "rank(rank(rank(decay_linear(-1 * rank(rank(delta(close, 10))), 10)))) + rank(-1 * delta(close, 3)) + sign(scale(ts_corr(adv20, low, 12)))",
+      "ic": 0.007542727159061048,
+      "icir": 0.09238413487344567,
       "status": "scored",
       "error": ""
     },
@@ -604,6 +811,15 @@
       "error": ""
     },
     {
+      "id": "C98",
+      "family": "二、反转",
+      "formula": "ts_rank(volume / adv20, 20) * ts_rank(-1 * delta(close, 7), 8)",
+      "ic": 0.003925812970343755,
+      "icir": 0.04237075606579398,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C99",
       "family": "十、量价相关",
       "formula": "-1 * ts_corr(high, rank(volume), 5)",
@@ -618,6 +834,24 @@
       "formula": "-1 * (rank(ts_mean(delay(close, 5), 20)) * ts_corr(close, volume, 2) * rank(ts_corr(ts_sum(close, 5), ts_sum(close, 20), 2)))",
       "ic": 0.001725258139746018,
       "icir": 0.03142344290546704,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C101",
+      "family": "二、反转",
+      "formula": "where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) > 0.25, -1, where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < 0, 1, -delta(close, 1)))",
+      "ic": 0.010237840248971489,
+      "icir": 0.10405409792348916,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C102",
+      "family": "二、反转",
+      "formula": "where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < -0.1, 1, -delta(close, 1))",
+      "ic": 0.0005366532826507652,
+      "icir": 0.005261166659344706,
       "status": "scored",
       "error": ""
     },
@@ -640,11 +874,236 @@
       "error": ""
     },
     {
+      "id": "C105",
+      "family": "十二、K线与日内形态",
+      "formula": "(-1 * ((low - close) * open ** 5)) / ((low - high) * close ** 5)",
+      "ic": 0.0050663828727058775,
+      "icir": 0.05264627084718605,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C106",
       "family": "十三、摆动与超买超卖",
       "formula": "-1 * ts_corr(rank((close - ts_min(low, 12)) / (ts_max(high, 12) - ts_min(low, 12))), rank(volume), 6)",
       "ic": 0.008018506970417628,
       "icir": 0.15136940114894312,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C107",
+      "family": "二、反转",
+      "formula": "-1 * ((close - vw) / decay_linear(rank(ts_argmax(close, 30)), 2))",
+      "ic": 0.0072167143771736,
+      "icir": 0.07713898031218477,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C108",
+      "family": "二、反转",
+      "formula": "-(2 * scale(rank(((close - low) - (high - close)) / (high - low) * volume)) - scale(rank(ts_argmax(close, 10))))",
+      "ic": 0.004543163060597443,
+      "icir": 0.046365518344164754,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C109",
+      "family": "十、量价相关",
+      "formula": "where(rank(vw - ts_min(vw, 16)) < rank(ts_corr(vw, adv180, 18)), 1, 0)",
+      "ic": 0.012655755604365465,
+      "icir": 0.1622563190730664,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C110",
+      "family": "十、量价相关",
+      "formula": "where(rank(ts_corr(open * 0.008 + vw * 0.992, ts_sum(adv60, 9), 6)) < rank(open - ts_min(open, 14)), -1, 0)",
+      "ic": 0.018242452422996006,
+      "icir": 0.2442325833886955,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C111",
+      "family": "十、量价相关",
+      "formula": "max(ts_rank(decay_linear(ts_corr(ts_rank(close, 3), ts_rank(adv180, 12), 18), 4), 16), ts_rank(decay_linear(rank((low + open) - 2 * vw) ** 2, 16), 4))",
+      "ic": 0.0063458929574748205,
+      "icir": 0.08164106113959572,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C112",
+      "family": "十、量价相关",
+      "formula": "rank(decay_linear(ts_corr((high + low) / 2, adv40, 9), 10)) / rank(decay_linear(ts_corr(ts_rank(vw, 4), ts_rank(volume, 19), 7), 3))",
+      "ic": -0.0007170460127564621,
+      "icir": -0.01011094809649069,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C113",
+      "family": "十、量价相关",
+      "formula": "where(rank(ts_corr(close, ts_sum(adv30, 37), 15)) < rank(ts_corr(rank(high * 0.026 + vw * 0.974), rank(volume), 11)), -1, 0)",
+      "ic": 0.003025091210553309,
+      "icir": 0.05016844192586187,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C114",
+      "family": "十、量价相关",
+      "formula": "where(rank(ts_corr(vw, volume, 4)) < rank(ts_corr(rank(low), rank(adv50), 12)), 1, 0)",
+      "ic": 0.0029222048204142455,
+      "icir": 0.05305181492613242,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C115",
+      "family": "十、量价相关",
+      "formula": "min(rank(decay_linear(((high + low) / 2 + high) - (vw + high), 20)), rank(decay_linear(ts_corr((high + low) / 2, adv40, 3), 6)))",
+      "ic": 0.010286558302183446,
+      "icir": 0.13039397854497645,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C116",
+      "family": "十、量价相关",
+      "formula": "rank(ts_corr(ts_sum(low * 0.352 + vw * 0.648, 20), ts_sum(adv40, 20), 7)) ** rank(ts_corr(rank(vw), rank(volume), 6))",
+      "ic": 0.005395167482605516,
+      "icir": 0.0749336172492016,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C117",
+      "family": "十、量价相关",
+      "formula": "where(rank(log(ts_product(rank(rank(ts_corr(vw, ts_sum(adv10, 50), 8))) ** 4, 15))) < rank(ts_corr(rank(vw), rank(volume), 5)), -1, 0)",
+      "ic": 0.0016260962478355616,
+      "icir": 0.02669000070378511,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C118",
+      "family": "十、量价相关",
+      "formula": "(rank(delay((high - low) / ts_mean(close, 5), 2)) * rank(rank(volume))) / (((high - low) / ts_mean(close, 5)) / (vw - close))",
+      "ic": 0.004626622605906993,
+      "icir": 0.04169958312819235,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C119",
+      "family": "二、反转",
+      "formula": "signed_power(ts_rank(vw - ts_max(vw, 15), 21), delta(close, 5))",
+      "ic": 0.011242212272849324,
+      "icir": 0.10289996882049089,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C120",
+      "family": "十、量价相关",
+      "formula": "rank(ts_corr(high * 0.877 + close * 0.123, adv30, 10)) ** rank(ts_corr(ts_rank((high + low) / 2, 4), ts_rank(volume, 10), 7))",
+      "ic": -0.0009965736874003623,
+      "icir": -0.013428011845304469,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C121",
+      "family": "十、量价相关",
+      "formula": "where(ts_rank(ts_corr(close, ts_sum(adv20, 15), 6), 20) < rank((open + close) - (vw + open)), -1, 0)",
+      "ic": 0.003541908412832378,
+      "icir": 0.049013530723820004,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C122",
+      "family": "十、量价相关",
+      "formula": "min(rank(decay_linear((rank(open) + rank(low)) - (rank(high) + rank(close)), 8)), ts_rank(decay_linear(ts_corr(ts_rank(close, 8), ts_rank(adv60, 21), 8), 7), 3))",
+      "ic": 0.007250363038832062,
+      "icir": 0.09417531408137048,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C123",
+      "family": "二、反转",
+      "formula": "(rank(close - ts_max(close, 5)) ** ts_rank(ts_corr(IndNeutralize(adv40), low, 5), 3)) * -1",
+      "ic": -0.0005299311415724754,
+      "icir": -0.007552810169981295,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C124",
+      "family": "十、量价相关",
+      "formula": "min(ts_rank(decay_linear(where((high + low) / 2 + close < low + open, 1, 0), 15), 19), ts_rank(decay_linear(ts_corr(rank(low), rank(adv30), 8), 7), 7))",
+      "ic": 0.004865370930865475,
+      "icir": 0.08301507010766263,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C125",
+      "family": "二、反转",
+      "formula": "(rank(vw - ts_min(vw, 12)) ** ts_rank(ts_corr(ts_rank(vw, 20), ts_rank(adv60, 4), 18), 3)) * -1",
+      "ic": 0.011557856032357535,
+      "icir": 0.16716918402722183,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C126",
+      "family": "二、反转",
+      "formula": "where(rank(open - ts_min(open, 12)) < ts_rank(rank(ts_corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 13)) ** 5, 12), 1, 0)",
+      "ic": 0.00899169575288493,
+      "icir": 0.1408049253963171,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C127",
+      "family": "十、量价相关",
+      "formula": "max(ts_rank(decay_linear(ts_corr(rank(vw), rank(volume), 4), 4), 8), ts_rank(decay_linear(ts_argmax(ts_corr(ts_rank(close, 7), ts_rank(adv60, 4), 4), 13), 14), 13)) * -1",
+      "ic": null,
+      "icir": null,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C128",
+      "family": "十、量价相关",
+      "formula": "rank(decay_linear(ts_corr(vw, ts_sum(adv5, 26), 5), 7)) - rank(decay_linear(ts_rank(ts_argmin(ts_corr(rank(open), rank(adv15), 21), 9), 7), 8))",
+      "ic": 0.005738323524201871,
+      "icir": 0.088511077331816,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C129",
+      "family": "十、量价相关",
+      "formula": "where(rank(ts_corr(ts_sum((high + low) / 2, 20), ts_sum(adv60, 20), 9)) < rank(ts_corr(low, volume, 6)), -1, 0)",
+      "ic": 0.002922478739409533,
+      "icir": 0.0407733502702,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C130",
+      "family": "十、量价相关",
+      "formula": "-(1.5 * scale(IndNeutralize(IndNeutralize(rank((((close - low) - (high - close)) / (high - low)) * volume)))) - scale(IndNeutralize(ts_corr(close, rank(adv20), 5) - rank(ts_argmin(close, 30))))) * (volume / adv20)",
+      "ic": 0.004637625269031169,
+      "icir": 0.06898555350124794,
       "status": "scored",
       "error": ""
     },
@@ -789,6 +1248,33 @@
       "formula": "ts_std(close, 20) / close",
       "ic": -0.012916365116409027,
       "icir": -0.07269052863218463,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C147",
+      "family": "十一、趋势与均线",
+      "formula": "ts_slope(close, 20) / close",
+      "ic": -0.002071488720532864,
+      "icir": -0.014011074040852278,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C148",
+      "family": "十一、趋势与均线",
+      "formula": "power(ts_corr(close, 时间序号, 20), 2)",
+      "ic": -0.012404455624068932,
+      "icir": -0.12918080788323885,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C149",
+      "family": "十一、趋势与均线",
+      "formula": "(close - ts_fitted(close, 时间序号, 20)) / close",
+      "ic": -0.009214999114609853,
+      "icir": -0.0668816124551444,
       "status": "scored",
       "error": ""
     },
@@ -1000,11 +1486,92 @@
       "error": ""
     },
     {
+      "id": "C173",
+      "family": "十三、摆动与超买超卖",
+      "formula": "100 - 100 / (1 + ts_mean(上涨日涨幅, 14) / ts_mean(下跌日跌幅, 14))",
+      "ic": -0.005227609551433095,
+      "icir": -0.03808055562752823,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C174",
+      "family": "十一、趋势与均线",
+      "formula": "(EMA(close, 12) - EMA(close, 26)) - EMA(EMA(close, 12) - EMA(close, 26), 9)",
+      "ic": -0.006768953186430912,
+      "icir": -0.057662771784192574,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C175",
       "family": "十三、摆动与超买超卖",
       "formula": "(close - (ts_mean(close, 20) - 2 * ts_std(close, 20))) / (4 * ts_std(close, 20))",
       "ic": -0.010101381173045109,
       "icir": -0.07603744581875652,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C176",
+      "family": "十三、摆动与超买超卖",
+      "formula": "((high + low + close) / 3 - ts_mean(典型价, 20)) / (0.015 * ts_mean(abs(典型价 - ts_mean(典型价, 20)), 20))",
+      "ic": -0.007509375965599234,
+      "icir": -0.056676702826904395,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C177",
+      "family": "十三、摆动与超买超卖",
+      "formula": "100 - 100 / (1 + ts_sum(典型价上涨日资金流, 14) / ts_sum(典型价下跌日资金流, 14))",
+      "ic": -0.006438633017684604,
+      "icir": -0.05460620403980442,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C178",
+      "family": "五、流动性与换手",
+      "formula": "(OBV - delay(OBV, 20)) / ts_sum(volume, 20)",
+      "ic": -0.002558778051312861,
+      "icir": -0.023322051712344055,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C179",
+      "family": "四、波动与风险",
+      "formula": "ts_mean(max(high - low, abs(high - delay(close, 1)), abs(low - delay(close, 1))), 14) / close",
+      "ic": -0.012322854870629353,
+      "icir": -0.05164761664340089,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C180",
+      "family": "十一、趋势与均线",
+      "formula": "EMA(DX, 14)",
+      "ic": -0.014862886585648863,
+      "icir": -0.16550682972809846,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C181",
+      "family": "十三、摆动与超买超卖",
+      "formula": "(ts_sum(EMA(振幅, 9) / EMA(EMA(振幅, 9), 9), 25))",
+      "ic": -0.013233034810184313,
+      "icir": -0.14818333315188903,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C182",
+      "family": "十一、趋势与均线",
+      "formula": "(25 - ts_argmax(close, 25)) / 25 * 100 - (25 - ts_argmin(close, 25)) / 25 * 100",
+      "ic": -0.008055035465780808,
+      "icir": -0.06141347678741258,
       "status": "scored",
       "error": ""
     },
@@ -1041,6 +1608,51 @@
       "formula": "(close - delay(close, 1)) * volume",
       "ic": -0.004490063069445084,
       "icir": -0.03869487790341672,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C187",
+      "family": "十二、K线与日内形态",
+      "formula": "high - EMA(close, 13)",
+      "ic": -0.0176676875254234,
+      "icir": -0.14972691909961722,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C188",
+      "family": "十三、摆动与超买超卖",
+      "formula": "100 * (4 * (ts_sum(买压, 7) / ts_sum(真实波幅, 7)) + 2 * (ts_sum(买压, 14) / ts_sum(真实波幅, 14)) + (ts_sum(买压, 28) / ts_sum(真实波幅, 28))) / 7",
+      "ic": -0.005137036345687213,
+      "icir": -0.04215893685829689,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C189",
+      "family": "十三、摆动与超买超卖",
+      "formula": "(ts_sum(上涨幅, 14) - ts_sum(下跌幅, 14)) / (ts_sum(上涨幅, 14) + ts_sum(下跌幅, 14)) * 100",
+      "ic": -0.004955446552519235,
+      "icir": -0.035770661769258895,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C190",
+      "family": "十一、趋势与均线",
+      "formula": "EMA(EMA(EMA(close, 15), 15), 15) / delay(EMA(EMA(EMA(close, 15), 15), 15), 1) - 1",
+      "ic": -1.8848474462103107e-05,
+      "icir": -0.00012403432644346734,
+      "status": "scored",
+      "error": ""
+    },
+    {
+      "id": "C191",
+      "family": "十一、趋势与均线",
+      "formula": "ts_sum(high - delay(low, 1), 14) / ts_sum(真实波幅, 14) - ts_sum(delay(high, 1) - low, 14) / ts_sum(真实波幅, 14)",
+      "ic": -0.0037670246384495574,
+      "icir": -0.026936013723340774,
       "status": "scored",
       "error": ""
     },
@@ -1099,6 +1711,15 @@
       "error": ""
     },
     {
+      "id": "C199",
+      "family": "四、波动与风险",
+      "formula": "(已实现方差 - 双幂变差) / 已实现方差",
+      "ic": -0.011454335045489442,
+      "icir": -0.1721015813631257,
+      "status": "scored",
+      "error": ""
+    },
+    {
       "id": "C200",
       "family": "四、波动与风险",
       "formula": "ts_sum(power(open / delay(close, 1) - 1, 2), 20) / ts_sum(power(close / delay(close, 1) - 1, 2), 20)",
@@ -1106,78 +1727,9 @@
       "icir": -0.010828187008453023,
       "status": "scored",
       "error": ""
-    },
-    {
-      "id": "C67",
-      "family": "二、反转",
-      "formula": "rank(ts_argmax(signed_power(where(returns < 0, ts_std(returns, 20), close), 2), 5)) - 0.5",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "不支持的表达式结构：Compare"
-    },
-    {
-      "id": "C74",
-      "family": "二、反转",
-      "formula": "where(0 < ts_min(delta(close, 1), 5), delta(close, 1), where(ts_max(delta(close, 1), 5) < 0, delta(close, 1), -1 * delta(close, 1)))",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "不支持的表达式结构：Compare"
-    },
-    {
-      "id": "C86",
-      "family": "二、反转",
-      "formula": "where(ts_mean(high, 20) < high, -1 * delta(high, 2), 0)",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "不支持的表达式结构：Compare"
-    },
-    {
-      "id": "C87",
-      "family": "二、反转",
-      "formula": "where(delta(ts_mean(close, 100), 100) / delay(close, 100) <= 0.05, -(close - ts_min(close, 100)), -delta(close, 3))",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "不支持的表达式结构：Compare"
-    },
-    {
-      "id": "C105",
-      "family": "十二、K线与日内形态",
-      "formula": "(-1 * ((low - close) * open^5)) / ((low - high) * close^5)",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "只允许 + - * / 四种运算"
-    },
-    {
-      "id": "C179",
-      "family": "四、波动与风险",
-      "formula": "ts_mean(max(high - low, abs(high - delay(close, 1)), abs(low - delay(close, 1))), 14) / close",
-      "ic": null,
-      "icir": null,
-      "status": "failed",
-      "error": "算子 max 需要 2 个参数，给了 3 个"
     }
   ],
   "excluded": [
-    {
-      "id": "C22",
-      "family": "一、动量",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C25",
-      "family": "一、动量",
-      "reason": "字段 上市月数处于截面最短五分位；字段 缺失"
-    },
-    {
-      "id": "C33",
-      "family": "三、季节性",
-      "reason": "字段 去年同月月收益；字段 月收益"
-    },
     {
       "id": "C34",
       "family": "三、季节性",
@@ -1199,64 +1751,9 @@
       "reason": "语法错误：invalid character '–' (U+2013)"
     },
     {
-      "id": "C39",
-      "family": "四、波动与风险",
-      "reason": "字段 市场三日收益"
-    },
-    {
       "id": "C40",
       "family": "四、波动与风险",
       "reason": "字段 尾部冲击序列"
-    },
-    {
-      "id": "C41",
-      "family": "四、波动与风险",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C43",
-      "family": "四、波动与风险",
-      "reason": "字段 r"
-    },
-    {
-      "id": "C44",
-      "family": "四、波动与风险",
-      "reason": "字段 r"
-    },
-    {
-      "id": "C46",
-      "family": "四、波动与风险",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C50",
-      "family": "五、流动性与换手",
-      "reason": "算子 ts_slope；字段 月成交量"
-    },
-    {
-      "id": "C51",
-      "family": "五、流动性与换手",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C52",
-      "family": "五、流动性与换手",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C53",
-      "family": "五、流动性与换手",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C54",
-      "family": "五、流动性与换手",
-      "reason": "算子 exp；字段 α"
-    },
-    {
-      "id": "C59",
-      "family": "六、规模与价格水平",
-      "reason": "字段 个股在面板中首次出现以来的月数"
     },
     {
       "id": "C60",
@@ -1279,254 +1776,9 @@
       "reason": "语法错误：invalid syntax"
     },
     {
-      "id": "C72",
-      "family": "二、反转",
-      "reason": "字段 adv20"
-    },
-    {
-      "id": "C80",
-      "family": "二、反转",
-      "reason": "字段 adv20"
-    },
-    {
-      "id": "C84",
-      "family": "二、反转",
-      "reason": "字段 adv20"
-    },
-    {
-      "id": "C89",
-      "family": "十、量价相关",
-      "reason": "算子 scale；字段 adv20"
-    },
-    {
-      "id": "C91",
-      "family": "二、反转",
-      "reason": "算子 scale；字段 adv20；算子 decay_linear"
-    },
-    {
-      "id": "C98",
-      "family": "二、反转",
-      "reason": "字段 adv20"
-    },
-    {
-      "id": "C101",
-      "family": "二、反转",
-      "reason": "字段 s"
-    },
-    {
-      "id": "C102",
-      "family": "二、反转",
-      "reason": "字段 s"
-    },
-    {
-      "id": "C107",
-      "family": "二、反转",
-      "reason": "算子 decay_linear；字段 vw"
-    },
-    {
-      "id": "C108",
-      "family": "二、反转",
-      "reason": "算子 scale"
-    },
-    {
-      "id": "C109",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C110",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C111",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 adv180；字段 vw"
-    },
-    {
-      "id": "C112",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 adv40；字段 vw"
-    },
-    {
-      "id": "C113",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C114",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C115",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 adv40；字段 vw"
-    },
-    {
-      "id": "C116",
-      "family": "十、量价相关",
-      "reason": "字段 adv40；字段 vw"
-    },
-    {
-      "id": "C117",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C118",
-      "family": "十、量价相关",
-      "reason": "字段 vw"
-    },
-    {
-      "id": "C119",
-      "family": "二、反转",
-      "reason": "字段 vw"
-    },
-    {
-      "id": "C120",
-      "family": "十、量价相关",
-      "reason": "字段 adv30"
-    },
-    {
-      "id": "C121",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C122",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 adv60"
-    },
-    {
-      "id": "C123",
-      "family": "二、反转",
-      "reason": "算子 IndNeutralize；字段 adv40；字段 subindustry"
-    },
-    {
-      "id": "C124",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 adv30"
-    },
-    {
-      "id": "C125",
-      "family": "二、反转",
-      "reason": "字段 vw；字段 adv60"
-    },
-    {
-      "id": "C126",
-      "family": "二、反转",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C127",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 vw；字段 adv60"
-    },
-    {
-      "id": "C128",
-      "family": "十、量价相关",
-      "reason": "算子 decay_linear；字段 vw；字段 adv5；字段 adv15"
-    },
-    {
-      "id": "C129",
-      "family": "十、量价相关",
-      "reason": "语法错误：invalid syntax"
-    },
-    {
-      "id": "C130",
-      "family": "十、量价相关",
-      "reason": "字段 adv20；算子 scale；算子 IndNeutralize；字段 子行业"
-    },
-    {
-      "id": "C147",
-      "family": "十一、趋势与均线",
-      "reason": "算子 ts_slope"
-    },
-    {
-      "id": "C148",
-      "family": "十一、趋势与均线",
-      "reason": "字段 时间序号"
-    },
-    {
-      "id": "C149",
-      "family": "十一、趋势与均线",
-      "reason": "算子 ts_fitted；字段 时间序号"
-    },
-    {
-      "id": "C173",
-      "family": "十三、摆动与超买超卖",
-      "reason": "字段 上涨日涨幅；字段 下跌日跌幅"
-    },
-    {
-      "id": "C174",
-      "family": "十一、趋势与均线",
-      "reason": "算子 EMA"
-    },
-    {
-      "id": "C176",
-      "family": "十三、摆动与超买超卖",
-      "reason": "字段 典型价"
-    },
-    {
-      "id": "C177",
-      "family": "十三、摆动与超买超卖",
-      "reason": "字段 典型价上涨日资金流；字段 典型价下跌日资金流"
-    },
-    {
-      "id": "C178",
-      "family": "五、流动性与换手",
-      "reason": "字段 OBV"
-    },
-    {
-      "id": "C180",
-      "family": "十一、趋势与均线",
-      "reason": "算子 EMA；字段 DX"
-    },
-    {
-      "id": "C181",
-      "family": "十三、摆动与超买超卖",
-      "reason": "算子 EMA；字段 振幅"
-    },
-    {
-      "id": "C182",
-      "family": "十一、趋势与均线",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
-    },
-    {
-      "id": "C187",
-      "family": "十二、K线与日内形态",
-      "reason": "算子 EMA"
-    },
-    {
-      "id": "C188",
-      "family": "十三、摆动与超买超卖",
-      "reason": "字段 A28；字段 A7；字段 A14"
-    },
-    {
-      "id": "C189",
-      "family": "十三、摆动与超买超卖",
-      "reason": "字段 上涨幅；字段 下跌幅"
-    },
-    {
-      "id": "C190",
-      "family": "十一、趋势与均线",
-      "reason": "算子 EMA"
-    },
-    {
-      "id": "C191",
-      "family": "十一、趋势与均线",
-      "reason": "字段 真实波幅"
-    },
-    {
       "id": "C196",
       "family": "四、波动与风险",
       "reason": "语法错误：invalid character '²' (U+00B2)"
-    },
-    {
-      "id": "C199",
-      "family": "四、波动与风险",
-      "reason": "字段 已实现方差；字段 双幂变差"
     }
   ],
   "note": "分位数只按试算成功的条目算；白名单通过但试算失败的条目在 items 里 status=failed，不计入分位数。"
