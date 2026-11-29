@@ -1,96 +1,91 @@
-# Alpha-Mining-Harness — 因子挖掘研究
+# Alpha-Mining-Harness — 因子挖掘环境
 
-一套给通用 Agent 用的因子研究环境，在标普 500 历史成分股的日频价量数据上做因子挖掘研究。
+一套供 AI agent 在其中挖掘因子的环境。研究者负责搭建与维护环境：数据、回测工具、规则、带分数的因子池；agent 在环境内以种群进化方式生成、检验候选因子。数据为标普 500 历史成分股（point-in-time）日频价量，2000–2026 年。
 
-主 agent（Supervisor）负责索引、拆线、调度与选版定稿；生成、审查、辩论、复盘各由专职 subagent 执行。研究单位是「假设—因子对」，对子在假设池中流转：生成 → 初筛入池 → 辩论产出版本 → 主 agent 选版定稿 → 每轮收尾复盘，跨轮反馈写进共享记忆。脚本只负责计算，不做判定。
+系统形态：维护一个因子种群，每轮批量生成候选、批量回测打分、按规则选择，存活者成为下一轮亲本。生成以变换已打分的经典因子为主，修改方法共 14 种（见 SKILL.md），作为生成时的词汇表使用，有效性逐轮由回测数据检验。
 
-![因子研究系统 v3 架构图](docs/architecture-v3.svg)
+## 架构流程图
+
+```mermaid
+flowchart LR
+    subgraph ENV["环境（研究者维护）"]
+        DATA["数据<br/>标普500历史成分 · 9 个字段"]
+        ENG["引擎与回测<br/>算因子值 · 出 15 项成绩单"]
+        RULE["规则<br/>入池标准 · 复杂度上限 · 段纪律"]
+    end
+    POOL["经典底池 pool.json<br/>158 条经典因子 · 已带 IS 成绩"]
+    POP["种群 population.json<br/>在池因子 · 上限 60 条"]
+    CTX["材料包<br/>在池全表 + 账本摘要 + 14 方法"]
+    GEN["生成器<br/>批量产出候选 · 一半利用一半探索"]
+    GATE["护栏<br/>算子白名单 · 复杂度 ≤24 · 相关查重"]
+    BT["回测<br/>样本内 2000–2016"]
+    SEL{"选择<br/>IC 优于亲本且 ICIR 不降？"}
+    LEDGER["账本 ledger.jsonl<br/>每条候选一行 · 每轮一行汇总"]
+    OOS["样本外裁决<br/>仅研究者指令时开启"]
+
+    POOL -->|初始种群：按 \|IC\| 取强者并去重| POP
+    DATA --> ENG
+    POP --> CTX --> GEN --> GATE --> BT --> SEL
+    ENG -.->|计算| BT
+    RULE -.->|约束| GATE
+    RULE -.->|约束| SEL
+    SEL -->|是：入池，成为下一轮亲本| POP
+    SEL -->|否：淘汰| LEDGER
+    SEL --> LEDGER
+    POP -.->|阶段完成后| OOS
+```
+
+图里每块只做一件事：
+
+- **环境**是研究者的活：备好数据、能算分的引擎、定死的规则，agent 不改这三样。
+- **底池**是起点存量：158 条经典因子先全部回测过、带着分数，种群从里面挑最强的 50 条起步。
+- **种群**是活的池子：谁在池里、分数多少、爹妈是谁，全记在 population.json。
+- **材料包 → 生成器**是 agent 读全局再出手：先看整个种群的成绩和上轮账本，再批量写出新候选。
+- **护栏**先筛掉不合规的（算子越界、太复杂、和池里已有的太像），不合格的不浪费回测。
+- **回测**只管算分，**选择**只管按规则判生死，两件事分开，谁也不许改判。
+- **账本**记每一笔试验，赢输都有原因；下一轮的材料包会把账本摘要喂回生成器。
+- **样本外裁决**在图的最右边、虚线连接：当前阶段不开，等研究者下令。
 
 ## 一轮怎么跑
 
-1. **任务与索引**：研究者给出研究方向，主 agent 记入共享记忆的研究计划，先对方向做摘要级检索、索引相关文献，按机制拆成 2–3 条线，把文献分配到各线（同时支撑两条线的文献标为共享）。
-2. **生成**：每条线一个生成 agent，独立上下文、互不可见。读分配到的文献（选 1–2 篇读全文）与经典库，按「分析 → 假设 → 公式」产出：笔记除登记外须写分析结论（文献证明了什么、没证明什么、证据缺位在哪），笔记内容随交回由主 agent 落盘；假设的符号与期限须能由机制唯一推出；公式逐项对应机制，并与假设池、经典库比对不重复。四项交付：假设、公式、出处、机制—公式合同，每线最多 4 对。
-3. **初筛与入池**：审查 agent 汇总全部候选，按假设合理性、假设—因子对应、新颖性三项初筛，排掉不达标者，最多选 10 对，逐条给出理由。主 agent 按入选名单入池建档，状态记为待辩论。
-4. **辩论与定稿（逐对并行）**：每对一个辩论单元。辩护 agent 先立论，把假设展开成机制链；质疑 agent 按攻击方向组织攻击（同根因合并，代数同构为固定一类，须给推导）；辩护逐条回应并按双方一致的结论修改——每处修改对应一个攻击编号，目标是纠正，修改清单含改前改后；质疑复核修改是否回应攻击、是否引入新问题。最多 2 轮，过程中每个版本留档。辩论结束，主 agent 读辩论记录，在全部版本中选最合适的一版定稿，状态记为待验证。辩论不淘汰对子。
-5. **复盘（Meta-review）**：本批对子全部定稿后，复盘 agent 汇总本轮反复出现的问题，写成定性反馈记入共享记忆，供下一轮所有 agent 开工前读。
+1. **组装材料**（`gen_context.py`）：在池因子全表（编号、公式、亲本、方法、代数、成绩）、上一轮账本摘要、14 方法与约束，拼成一份材料包。
+2. **生成候选**：生成器读材料包，按固定格式产出候选：亲本编号、方法编号、公式、预期符号、一句依据。配额一半利用最强亲本，一半探索。
+3. **护栏**（`loop.py`）：公式只允许使用引擎白名单算子；算子数超过 24 判不合格；与池内因子（含亲本之外）相关性不低于 0.95 判重复。不合格者不进入回测。
+4. **回测**：整批在样本内段回测，产出 15 项成绩单。
+5. **选择与写回**：单亲本候选须 IC 高于亲本且 ICIR 不低于亲本；双亲本候选须 IC 高于两亲本中较高者。反转候选入池时替换其亲本。种群上限 60 条，超出按 IC 淘汰末位。每条候选与每轮汇总记入账本 `ledger.jsonl`，种群状态写入 `population.json`。
 
-回测暂未接入本流程，衔接方式后续再定；回测工具与纪律保留在下方。
+## 判定与纪律
+
+- 数据段：样本内 2000–2016；样本外 2017–2019；留出段 2020–2026 封存。
+- 判定口径：20 日 Rank IC；参考线 Rank IC ≥ 0.02、ICIR ≥ 0.2。
+- 当前阶段（研究者定版）：先在样本内进化构造，样本外裁决后置。样本外回测仅在研究者明确指令时执行，开启次数记账。
+- 价格口径：close 为拆股调整后价格，价格水平含未来拆股信息，禁止按价格水平直接排序构造因子。
+- 数据纪律：agent 运行中不接触原始数据，只知道可用字段；一切数字出自回测脚本的成绩单。
 
 ## 文件结构
 
 | 路径 | 内容 |
 |---|---|
-| `SKILL.md` | 总说明书（主 agent）：班子分工、一轮流程、池子纪律、环境、工具 |
-| `.opencode/agent/` | 五个 subagent 定义（含权限配置）：factor-generator（生成）、factor-reviewer（审查）、factor-defender（辩护）、factor-challenger（质疑）、meta-reviewer（复盘） |
-| `research/hypothesis_pool.md` | 假设池：对子档案与状态，主 agent 维护 |
-| `research/shared_memory.md` | 共享记忆：研究计划、试验登记、运行统计、Meta-review 反馈 |
-| `research/experiment_registry.md` | 实验登记：进入 IS 前冻结的版本登记（公式哈希、方向、持有期、指标、OOS 规则） |
-| `research/literature_notes.md` | 文献笔记：论文登记与分析结论，主 agent 落盘 |
-| `research/debate/` | 辩论记录：一对一文件，按编号命名 |
-| `classic_library.md` + `classic_library/` | 经典因子库索引与原文：200 条，13 个家族 |
-| `engine.py` | 计算引擎：读数据、公式求值（33 个算子）、白名单检查 |
-| `tools/check_formula.py` | 公式校验：结构、字段、算子合法性，报告算子调用数作参考，不接触数据 |
-| `tools/backtest/` | 三个回测脚本，各管一段（IS / OOS / holdout），结果存入 `results/` |
-| `tools/search/` | 文献检索脚本：openalex.py、core.py、arxiv.py |
-| `report.py` | 单文件 HTML 报告：多空累计收益图、指标表、分年表 |
-| `requirements.txt` | Python 依赖清单（pandas、numpy、pyarrow） |
-| `traces/` | 运行记录：每轮全程 trace 导出留档（不进仓库） |
-| `data/` | 数据文件（见下方 Data 一节，从 Release 下载，不在仓库内） |
+| `SKILL.md` | agent 工作说明书：流程、候选格式、约束、文件地图 |
+| `loop.py` | 编排器：管一轮全流程（组装、护栏、回测、选择、写回、记账） |
+| `gen_context.py` | 材料包组装：在池全表 + 账本摘要 + 方法与约束 |
+| `gen_candidates.py` | 候选生成脚本（生成器实现可替换，接口为材料包进、候选 JSON 出） |
+| `population.json` | 种群库：在池与已淘汰因子的编号、公式、亲本、方法、代数、成绩单、状态 |
+| `ledger.jsonl` | 试验账本：每条候选一行判定记录，每轮一行汇总 |
+| `pool.json` | 经典因子底池：158 条已在样本内回测并带成绩单 |
+| `build_population.py` | 初始种群构建：底池按 \|IC\| 取前 70，相关性 0.95 去重定格 50 |
+| `engine.py` / `engine_ext.py` | 因子计算引擎；ext 为扩展版，补转写批所需算子 |
+| `bt_ext.py` | 回测成绩单计算（15 项） |
+| `conversions.py` | 经典库 62 条的机械转写稿（第二批入池来源） |
+| `classic_library.md` + `classic_library/` | 经典因子库：200 条，13 个家族 |
+| `docs/factor-mining-experience.md` | 因子挖掘经验：研究者产生因子的方法手艺，共 11 条 |
+| `research/evolution/` | 每轮材料包与候选清单存档 |
+| `tools/backtest/` | 分段回测脚本（样本内 / 样本外 / 留出段），只算不判 |
+| `tools/search/` | 文献检索脚本（OpenAlex、CORE、arXiv） |
 
-## Install with opencode (recommended)
+## 当前状态
 
-opencode 本体不在本仓库内，需先安装：有 Node.js 的环境（Windows / macOS / Linux 通用）运行 `npm install -g opencode-ai`；也可以用各系统的包管理器（Windows 的 scoop / choco、macOS 的 brew）。装好并连上模型（如 DeepSeek）后，把下面整段粘贴给它：
-
-```
-You are installing the Alpha-Mining-Harness factor research system.
-
-Do the following, then print a checklist table (OK / FAIL):
-1) Ensure git and python (>=3.10) exist. Install the Python packages:
-   pip install -r requirements.txt
-2) Clone or update the repo into the working folder:
-   git clone https://github.com/sun97956/Alpha-Mining-Harness.git
-   (if it already exists, git pull instead)
-3) Arrange the files for opencode:
-   - Copy SKILL.md to AGENTS.md in the project root (always-on instructions).
-   - The subagent definitions under .opencode/agent/ are already in the repo; nothing to copy.
-4) API keys for the literature search scripts: copy .env.example to .env in the
-   project root and fill in OPENALEX_API_KEY and CORE_API_KEY
-   (environment variables work too and take precedence).
-5) Data is NOT in the git repo. Download the four parquet files from the repo's
-   Release (tag: data) into data/: panel.parquet, securities.parquet,
-   membership_intervals.parquet, spy_benchmark.parquet. See the Data section below.
-6) Quick check (IS segment only):
-   python tools/backtest/backtest_is.py "-(close / delay(close, 20) - 1)"
-   Expected: 20日IC 0.0115, ICIR 0.075, and a JSON saved under results/.
-
-Print versions and pass/fail for each step. Stop after the checklist.
-```
-
-Manual fallback: clone the repo, run `pip install -r requirements.txt`, do step 3 to 5 by hand, run the quick check in step 6.
-
-## Data
-
-数据文件不进 git 仓库，以 Release 附件分发：到仓库的 Releases 页下载 tag `data` 的四个文件，放进项目根目录的 `data/` 文件夹。
-
-| 文件 | 内容与用途 |
-|---|---|
-| `panel.parquet` | 行情主表：1,195 只标普 500 历史成分股，2000-01-03 至 2026-09-30，日频开、高、低、收、成交量、总市值。engine.py 读入后按字段拆成宽表，是全部计算的原料 |
-| `securities.parquet` | 每只股票的 GICS 行业分类，供行业内排名与行业均值使用 |
-| `membership_intervals.parquet` | 每只股票进出标普 500 的起止日期。加载时按它过滤，股票只在成分期内有值 |
-| `spy_benchmark.parquet` | 每日市场收益，公式中的 mktret 来自这里 |
-
-口径与生成物：
-
-- 价格为拆股调整后价格。
-- `data/precomp_fields.parquet` 是程序自动生成的缓存（ivol20、resid_ret 两个自算字段），首次运行时生成，不用下载；删掉后会自动重建。
-
-## Discipline
-
-- 公式校验只查合法性（`tools/check_formula.py`），不设算子数上限；复杂度由初筛与辩论判断。
-- 权限：写入分工由各 subagent 定义中的权限配置强制执行——假设池仅主 agent 可写、bash 按角色白名单开放。
-- 运行记录：每轮结束导出全程 trace 至 `traces/` 留档；逐个会话重定向落盘为 .json，打包用原始文件。
-- 流程内不接触数据：各 agent 只知道数据有哪些（字段、区间、口径），不读行情数值、不自算统计量；与数据有关的量只出自回测成绩单。
-- 日常研究只跑 IS 段（`tools/backtest/backtest_is.py`）。
-- OOS 段（`tools/backtest/backtest_oos.py`）须经人确认后才跑。
-- holdout 段封存：未经明确指令，不运行 `tools/backtest/backtest_holdout.py`。
-- 判定参考线：20 日 IC ≥ 0.02、ICIR ≥ 0.2。
+- 底池 158 条已测，7 条双过参考线；初始种群 50 条。
+- 第 1 轮（模板生成器验证管线）：入池 6 条，最优 IC 0.0403。
+- 第 2 轮（LLM 生成 30 条）：入池 17 条，种群达上限 60 条，最优 IC 0.0422，最高 ICIR 0.412。
+- 旧架构（Supervisor 调度、辩论选版）已于 2026-11-21 整体退役，相关文件仅作历史存档。
