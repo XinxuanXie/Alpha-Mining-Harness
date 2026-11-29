@@ -3,6 +3,7 @@
 本文件是视图的唯一来源，不要手工改表；改登记请跑回测入口，或改 jsonl 后重新生成。
 """
 
+import argparse
 import json
 import os
 
@@ -79,6 +80,8 @@ def render():
 
 
 def main():
+    ap = argparse.ArgumentParser(description="登记视图生成：从 research/registry.jsonl 生成 research/experiment_registry.md。")
+    ap.parse_args()
     n = render()
     print(f"登记 {n} 行，已生成 {REGISTRY_MD}")
     return 0

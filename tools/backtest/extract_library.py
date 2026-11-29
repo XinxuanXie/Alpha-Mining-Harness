@@ -7,6 +7,7 @@
 真正可跑与否由 tools/backtest/run_null.py 在有数据的机器上试算后判定。
 """
 
+import argparse
 import json
 import os
 import re
@@ -70,6 +71,8 @@ def parse_file(path):
 
 
 def main():
+    ap = argparse.ArgumentParser(description="经典库抽取：把 classic_library/*.md 里 200 条目的公式抽成机器可读的表，写出 formulas.json 与 gap_report.md。")
+    ap.parse_args()
     all_items = []
     unparsed_all = []
     for fname in sorted(os.listdir(LIB_DIR)):

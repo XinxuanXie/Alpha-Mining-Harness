@@ -18,16 +18,53 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 
 ## 文件地图
 
+研究记录（`research/`，只有你能写池子与状态，其余按分工写）：
+
 - `research/shared_memory.md`：共享记忆，全局共享，所有 agent 开工前必读。研究计划、试验登记、运行统计由你记，Meta-review 反馈由复盘 agent 追加。
 - `research/hypothesis_pool.md`：假设池，只有你能写。
 - `research/literature_notes.md`：文献笔记，由你落盘；生成 agent 把笔记内容随交回附上。
+- `research/papers/`：已读文献全文（txt），按机制线登记入库。
 - `research/status.md`：常新状态，只由你写，每阶段结束更新（见「常新状态」）。
 - `research/round_summaries/`：每轮一页纸摘要，复盘 agent 按 `TEMPLATE.md` 写。
 - `research/registry.jsonl`：回测登记，一行一个冻结版本；回测入口写，`pool_sync.py` 读。
+- `research/experiment_registry.md`：登记的生成视图，由 `render_registry.py` 生成，不手工改。
 - `research/debate/<编号>.md`：辩论记录，一对一文件，生成与质疑两个 agent 追加。
-- `classic_library.md` 与 `classic_library/`：经典库，200 条、13 个家族。
+
+经典库：
+
+- `classic_library.md`：经典库索引（200 条、13 个家族）。
+- `classic_library/`：条目原文，一家族一文件。
+- `classic_library/formulas.json`：机器可读表，由 `extract_library.py` 生成；190 条可算、10 条进不了（原因见缺口报告）。
+- `benchmarks/baselines.json`：基线集，每家族 IS 最强的一条（v3，IS 2010–2016）。
+- `benchmarks/is_null.json`：零分布，由 `run_null.py` 生成。
+- `benchmarks/gap_report.md`：进不了白名单的 10 条及原因。
+
+计算与工具：
+
+- `engine.py`：计算引擎，读数据、公式求值（45 个算子）、白名单检查；黑盒，按用法调用，不读源码。
+- `data/`：数据文件（不进仓库）：`panel.parquet`（行情主表）、`securities.parquet`（GICS 行业）、`membership_intervals.parquet`（成分区间）、`spy_benchmark.parquet`（市场收益）、`fundamentals.parquet`（EDGAR 基本面）；`precomp_fields.parquet` 是程序自动生成的缓存（ivol20、resid_ret），首次运行生成，删掉自动重建。
+- `tools/check_formula.py`：公式校验（结构、字段、算子合法性与算子计数，不接触数据）。
+- `tools/backtest/backtest.py`：回测统一入口（成绩单 v2、基线对照、登记 `research/registry.jsonl`）。
+- `tools/backtest/combine.py`：等权多因子合成（rank 平均，不拟合）。
+- `tools/backtest/run_null.py`：零分布批量跑，写 `benchmarks/is_null.json`。
+- `tools/backtest/render_registry.py`：登记视图生成，写 `research/experiment_registry.md`。
+- `tools/backtest/pool_sync.py`：成绩单回写，把登记表里的成绩单摘要写回假设池（脚本生成、固定格式、幂等）。
+- `tools/backtest/extract_library.py`：从经典库原文抽取 `formulas.json` 与 `gap_report.md`。
+- `report.py`：单文件 HTML 报告（多空累计收益图、成绩单表、分年表）。
 - `tools/search/`：文献检索脚本（openalex.py、core.py、arxiv.py），key 从环境变量或根目录 .env 读。
-- `tools/backtest/` 与 `report.py`：回测统一入口 `backtest.py`（成绩单 v2、基线对照、登记 `research/registry.jsonl`）、等权合成 `combine.py`、零分布批量跑 `run_null.py`、登记视图 `render_registry.py`、成绩单回写 `pool_sync.py`；回测是正式阶段（见「一轮怎么跑」第 6 步与纪律）。
+- `results/`：每次回测的成绩单 JSON（自动存，与报告 HTML 同名同存）。
+- `traces/`：每轮全程 trace 导出留档，不进仓库。
+- `docs/architecture-v3.svg`：系统架构图。`requirements.txt`：Python 依赖。`.env.example`：文献检索 key 的模板。
+
+## 人的介入点
+
+下面 5 处必须由研究者（人）决定或确认，agent 不代行。每处写清谁决定、决定什么、决定完写在哪：
+
+1. **方向**：人给研究方向；你记入共享记忆的研究计划（方向、计划、日期）。
+2. **IS → OOS**：须人确认后才跑 OOS；确认写进状态文件（`research/status.md`）与该对的回测登记备注。
+3. **holdout**：须人明确授权 + 记日期与原因；入口以 `--allow-holdout` 与 `--holdout-reason` 强制执行，原因与日期写进登记。
+4. **仲裁**：你选版定稿，选版理由记入辩论记录与池中档案；人不在仲裁里代选，只在交付时看结果。
+5. **协议/口径改动**：人定（例如改判定参考线、改数据分段、改字段口径）；改完同步改 SKILL.md、算子/字段清单、判定脚本与基线集，改动记入共享记忆。
 
 ## 一轮怎么跑
 
@@ -165,6 +202,8 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 | `python tools/backtest/backtest.py --segment is\|oos\|holdout --formula "<公式>" [--hypothesis Hxxx --version vx]` | 回测统一入口：成绩单 v2、基线对照、全库百分位，并登记进 `research/registry.jsonl` |
 | `python tools/backtest/combine.py --segment is --formulas "<公式1>" "<公式2>"` | 等权多因子合成（rank 平均，不拟合）+ 合成成绩单与增量 |
 | `python tools/backtest/run_null.py` | 零分布批量跑：全库白名单通过条目逐条试算 IS，写 `benchmarks/is_null.json` |
+| `python tools/backtest/extract_library.py` | 经典库抽取：从 `classic_library/` 原文生成 `formulas.json` 与 `benchmarks/gap_report.md` |
+| `python tools/backtest/render_registry.py` | 登记视图生成：从 `research/registry.jsonl` 生成 `research/experiment_registry.md` |
 | `python tools/backtest/pool_sync.py --hypothesis Hxxx [--version vx] [--segment is]` | 成绩单回写：把登记表里的成绩单摘要写回假设池对应条目（脚本生成、固定格式、幂等）；`--all` 全量同步，`--dry-run` 只看不写 |
 | `python report.py "<公式>" --segment is` | 生成 HTML 报告：多空累计收益图、成绩单表、分年表 |
 

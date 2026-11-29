@@ -3,6 +3,7 @@
 检查口径与 engine.py 的求值规则一致：只允许 + - * / ** 与比较运算、清单内算子。
 算子调用总数只报告作参考，不设上限。输出只有检查结果，不做判定之外的事。"""
 
+import argparse
 import ast
 import sys
 from collections import Counter
@@ -122,10 +123,10 @@ def check(expr):
 # 主程序：打印结果
 # ============================================================
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
-        print('用法：python tools/check_formula.py "<公式>"')
-        sys.exit(2)
-    expr = sys.argv[1]
+    ap = argparse.ArgumentParser(description="公式校验：检查一条因子公式的结构、字段与算子是否合法，不接触数据。")
+    ap.add_argument("formula", help='要校验的因子公式，例如 "neg(close / delay(close, 20) - 1)"')
+    args = ap.parse_args()
+    expr = args.formula
     problems, counts = check(expr)
     total = sum(counts.values())
     print(f"算子调用总数：{total}")
