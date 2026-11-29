@@ -274,6 +274,105 @@ def _ts_cov(x, y, d):
     valid = (x.notna() & y.notna()).rolling(d, min_periods=d).sum() == d
     return out.where(valid)
 
+def _compare(a, b, op):
+    # 逐格比较，成立取 1.0、否则 0.0；任一输入缺失则缺失（与 gt 口径一致）
+    if op == "lt":
+        res = a < b
+    elif op == "gt":
+        res = a > b
+    elif op == "lte":
+        res = a <= b
+    elif op == "gte":
+        res = a >= b
+    elif op == "eq":
+        res = a == b
+    else:
+        res = a != b
+    out = res * 1.0
+    mask = None
+    if hasattr(a, "notna"):
+        mask = a.notna()
+    if hasattr(b, "notna"):
+        mask = b.notna() if mask is None else mask & b.notna()
+    if mask is not None and hasattr(out, "where"):
+        return out.where(mask)
+    return out
+
+def _minmax(args, func):
+    # min/max 接任意多个参数：逐格依次取小/取大
+    out = args[0]
+    for a in args[1:]:
+        out = func(out, a)
+    return out
+
+def _ema(x, d):
+    # 指数滑动平均：span=d（alpha=2/(d+1)），adjust=False；须最近 d 日全不缺
+    out = x.ewm(span=d, adjust=False, min_periods=d).mean()
+    valid = x.notna().rolling(d, min_periods=d).sum() == d
+    return out.where(valid)
+
+def _decay_linear(x, d):
+    # 线性加权滑动平均：最近一日权重 d，最远一日权重 1；须满窗
+    weights = np.arange(d, 0, -1, dtype=float)
+    denom = weights.sum()
+    out = sum(w * x.shift(i) for i, w in enumerate(weights)) / denom
+    valid = x.notna().rolling(d, min_periods=d).sum() == d
+    return out.where(valid)
+
+def _scale(x):
+    # 截面缩放：x 除以当日截面绝对值之和（和为 1）；当日有效股票不足 2 只或和为 0 记缺失
+    denom = x.abs().sum(axis=1)
+    out = x.div(denom, axis=0)
+    return out.where((denom > 0) & (x.notna().sum(axis=1) >= 2))
+
+def _ts_slope(x, d):
+    # 过去 d 日 x 对时间序号（0..d-1）的回归斜率；窗口须满 d 日，d<2 记缺失
+    if d < 2:
+        return x * np.nan
+    s_t = d * (d - 1) / 2
+    s_tt = (d - 1) * d * (2 * d - 1) / 6
+    denom = d * s_tt - s_t * s_t
+    s_x = x.rolling(d, min_periods=d).sum()
+    s_tx = sum((d - 1 - j) * x.shift(j) for j in range(d))
+    slope = (d * s_tx - s_t * s_x) / denom
+    valid = x.notna().rolling(d, min_periods=d).sum() == d
+    return slope.where(valid)
+
+def _exp(a):
+    # 自然指数；溢出记缺失
+    with np.errstate(over="ignore", invalid="ignore"):
+        if hasattr(a, "where"):
+            out = np.exp(a)
+            return out.replace([np.inf, -np.inf], np.nan)
+        v = float(np.exp(a))
+        return v if np.isfinite(v) else float("nan")
+
+def _ind_neutralize(x):
+    # 行业中性化：x 减去本股所在行业的当日截面均值
+    return x - _sector_mean(x)
+
+def _ts_product(x, d):
+    # 过去 d 日（含当日）的乘积；窗口须满 d 日。用对数和加速：非负输入精确（0 参与则乘积为 0），负输入记缺失
+    with np.errstate(divide="ignore", invalid="ignore"):
+        lx = np.log(x)
+    out = np.exp(lx.rolling(d, min_periods=d).sum())
+    valid = x.notna().rolling(d, min_periods=d).sum() == d
+    return out.where(valid)
+
+def _ts_fitted(x, y, d):
+    # 过去 d 日 x 对 y 的回归、在窗口末日的拟合值；两序列须 d 日全不缺，且 y 在窗口内有方差
+    s_x = x.rolling(d, min_periods=d).sum()
+    s_y = y.rolling(d, min_periods=d).sum()
+    s_xy = (x * y).rolling(d, min_periods=d).sum()
+    s_yy = (y * y).rolling(d, min_periods=d).sum()
+    denom = d * s_yy - s_y * s_y
+    with np.errstate(invalid="ignore", divide="ignore"):
+        slope = (d * s_xy - s_x * s_y) / denom
+        intercept = (s_x - slope * s_y) / d
+        out = intercept + slope * y
+    valid = ((x.notna() & y.notna()).rolling(d, min_periods=d).sum() == d) & (denom > 0)
+    return out.where(valid)
+
 OPS = {
     "neg": lambda a: -a,
     "abs": lambda a: a.abs() if hasattr(a, "abs") else abs(a),
@@ -310,12 +409,20 @@ OPS = {
     "ts_beta": _ts_beta,
     "ts_quantile": _ts_quantile,
     "ts_cov": _ts_cov,
-    "min": lambda a, b: np.minimum(a, b),
-    "max": lambda a, b: np.maximum(a, b),
+    "min": lambda *args: _minmax(args, np.minimum),
+    "max": lambda *args: _minmax(args, np.maximum),
+    "EMA": _ema,
+    "decay_linear": _decay_linear,
+    "scale": _scale,
+    "ts_slope": _ts_slope,
+    "exp": _exp,
+    "IndNeutralize": _ind_neutralize,
+    "ts_fitted": _ts_fitted,
+    "ts_product": _ts_product,
 }
 WINDOW_OPS = {"delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
               "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin", "ts_beta",
-              "ts_quantile", "ts_cov"}
+              "ts_quantile", "ts_cov", "EMA", "decay_linear", "ts_slope", "ts_fitted", "ts_product"}
 
 def _eval(node, wide):
     if isinstance(node, ast.Expression):
@@ -325,11 +432,33 @@ def _eval(node, wide):
             return float(node.value)
         raise ValueError(f"不支持的常数：{node.value!r}")
     if isinstance(node, ast.Name):
+        if node.id == "nan":
+            return float("nan")  # 常量 nan：缺失值，用于 where 的“否则缺失”分支
         if node.id in FIELDS:
             return wide[node.id]
         raise ValueError(f"不允许的字段名：{node.id}")
     if isinstance(node, ast.UnaryOp) and isinstance(node.op, ast.USub):
         return -_eval(node.operand, wide)
+    if isinstance(node, ast.Compare):
+        # 单个比较：a < b、a > b、a <= b、a >= b、a == b、a != b；链式比较不支持
+        if len(node.ops) != 1 or len(node.comparators) != 1:
+            raise ValueError("只支持单个比较，不支持链式比较")
+        a = _eval(node.left, wide)
+        b = _eval(node.comparators[0], wide)
+        op = node.ops[0]
+        if isinstance(op, ast.Lt):
+            return _compare(a, b, "lt")
+        if isinstance(op, ast.Gt):
+            return _compare(a, b, "gt")
+        if isinstance(op, ast.LtE):
+            return _compare(a, b, "lte")
+        if isinstance(op, ast.GtE):
+            return _compare(a, b, "gte")
+        if isinstance(op, ast.Eq):
+            return _compare(a, b, "eq")
+        if isinstance(op, ast.NotEq):
+            return _compare(a, b, "ne")
+        raise ValueError(f"不支持的比较运算符：{type(op).__name__}")
     if isinstance(node, ast.BinOp):
         a = _eval(node.left, wide)
         b = _eval(node.right, wide)
@@ -344,16 +473,22 @@ def _eval(node, wide):
             if hasattr(out, "replace"):
                 out = out.replace([np.inf, -np.inf], np.nan)
             return out
-        raise ValueError("只允许 + - * / 四种运算")
+        if isinstance(node.op, ast.Pow):
+            return _power(a, b)
+        raise ValueError("只允许 + - * / ** 五种运算")
     if isinstance(node, ast.Call):
         if not isinstance(node.func, ast.Name) or node.func.id not in OPS:
             raise ValueError(f"不允许的算子：{ast.dump(node.func)[:40]}")
         name = node.func.id
-        arity = {"neg": 1, "abs": 1, "log": 1, "rank": 1, "rank_sector": 1, "sector_mean": 1, "ts_corr": 3,
-                 "sign": 1, "sqrt": 1, "inverse": 1, "zscore": 1, "winsorize": 1, "where": 3, "ts_beta": 3,
-                 "ts_quantile": 3, "ts_cov": 3}.get(name, 2)
-        if len(node.args) != arity:
-            raise ValueError(f"算子 {name} 需要 {arity} 个参数，给了 {len(node.args)} 个")
+        if name in ("min", "max"):
+            if len(node.args) < 2:
+                raise ValueError(f"算子 {name} 至少需要 2 个参数，给了 {len(node.args)} 个")
+        else:
+            arity = {"neg": 1, "abs": 1, "log": 1, "rank": 1, "rank_sector": 1, "sector_mean": 1, "ts_corr": 3,
+                     "sign": 1, "sqrt": 1, "inverse": 1, "zscore": 1, "winsorize": 1, "where": 3, "ts_beta": 3,
+                     "ts_quantile": 3, "ts_cov": 3, "ts_fitted": 3, "exp": 1, "scale": 1, "IndNeutralize": 1}.get(name, 2)
+            if len(node.args) != arity:
+                raise ValueError(f"算子 {name} 需要 {arity} 个参数，给了 {len(node.args)} 个")
         args = [_eval(a, wide) for a in node.args]
         if name in WINDOW_OPS:
             if name == "ts_quantile":
@@ -405,7 +540,7 @@ def check_whitelist(expr):
             elif node.func.id not in OPS:
                 bad.append(f"算子 {node.func.id}")
         elif isinstance(node, ast.Name) and id(node) not in func_ids:
-            if node.id not in FIELDS:
+            if node.id not in FIELDS and node.id != "nan":
                 bad.append(f"字段 {node.id}")
     return (len(bad) == 0), bad
 

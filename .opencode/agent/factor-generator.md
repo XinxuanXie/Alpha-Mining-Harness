@@ -70,11 +70,11 @@ permission:
 
 公式可用字段共 20 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out。以上数据只用于了解字段与口径，不读取其中的行情数值，不自行计算任何统计量。字段口径（ivol20、resid_ret 的窗口与对齐、mktcap/close 的含义、volume 的复权状态、基本面 10 个字段的定义与注意事项）以 SKILL.md 环境一节为准，开工前先读。
 
-算子共 37 个，另有四则运算，定义见根目录 `engine.py`：
+算子共 45 个，另有二元运算（+ − * / **）与比较运算（< > <= >= == !=），以及常量 nan（缺失值），定义见根目录 `engine.py`：
 
-- 时序：delay、delta、ts_mean、ts_sum、ts_std、ts_min、ts_max、ts_rank、ts_median、ts_skew、ts_kurt、ts_decay、ts_count、ts_argmax、ts_argmin、ts_corr、ts_beta、ts_quantile、ts_cov
-- 截面：rank、rank_sector、sector_mean、zscore、winsorize、resid
-- 变换：neg、abs、log、sign、sqrt、inverse、power、signed_power、min、max
+- 时序：delay、delta、ts_mean、ts_sum、ts_std、ts_min、ts_max、ts_rank、ts_median、ts_skew、ts_kurt、ts_decay、ts_count、ts_argmax、ts_argmin、ts_corr、ts_beta、ts_quantile、ts_cov、EMA、decay_linear、ts_slope、ts_fitted、ts_product
+- 截面：rank、rank_sector、sector_mean、zscore、winsorize、resid、scale、IndNeutralize
+- 变换：neg、abs、log、sign、sqrt、inverse、power、signed_power、exp、min、max
 - 条件：gt、where
 
 经典库：200 条经典因子，13 个家族。索引在 `classic_library.md`，条目在 `classic_library/` 下，一家族一文件。
