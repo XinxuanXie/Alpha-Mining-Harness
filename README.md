@@ -6,34 +6,7 @@
 
 ## 架构流程图
 
-```mermaid
-flowchart LR
-    subgraph ENV["环境（研究者维护）"]
-        DATA["数据<br/>标普500历史成分 · 9 个字段"]
-        ENG["引擎与回测<br/>算因子值 · 出 15 项成绩单"]
-        RULE["规则<br/>入池标准 · 复杂度上限 · 段纪律"]
-    end
-    POOL["经典底池 pool.json<br/>158 条经典因子 · 附样本内成绩单"]
-    POP["种群 population.json<br/>在池因子 · 上限 60 条"]
-    CTX["材料包<br/>在池全表 + 账本摘要 + 14 方法"]
-    GEN["生成器<br/>批量产出候选 · 一半利用一半探索"]
-    GATE["护栏<br/>算子白名单 · 复杂度 ≤24 · 相关查重"]
-    BT["回测<br/>样本内 2000–2016"]
-    SEL{"选择<br/>IC 优于亲本且 ICIR 不降？"}
-    LEDGER["账本 ledger.jsonl<br/>每条候选一行 · 每轮一行汇总"]
-    OOS["样本外裁决<br/>仅研究者指令时开启"]
-
-    POOL -->|初始种群：按 \|IC\| 取强者并去重| POP
-    DATA --> ENG
-    POP --> CTX --> GEN --> GATE --> BT --> SEL
-    ENG -.->|计算| BT
-    RULE -.->|约束| GATE
-    RULE -.->|约束| SEL
-    SEL -->|是：入池，成为下一轮亲本| POP
-    SEL -->|否：淘汰| LEDGER
-    SEL --> LEDGER
-    POP -.->|阶段完成后| OOS
-```
+![架构流程图](docs/architecture-v4.svg)
 
 图中各模块职责单一，说明如下：
 
