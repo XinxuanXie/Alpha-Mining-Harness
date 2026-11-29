@@ -19,7 +19,9 @@ BENCH_PATH = os.path.join(BASE, "data", "spy_benchmark.parquet")
 PRECOMP_PATH = os.path.join(BASE, "data", "precomp_fields.parquet")
 FUND_PATH = os.path.join(BASE, "data", "fundamentals.parquet")
 FUND_FIELDS = ["revenue", "net_income", "total_assets", "book_equity", "rnd",
-               "op_income", "capex", "cash", "lt_debt", "shares_out"]  # EDGAR 基本面字段（季度财报数，见 _load_fundamentals）
+               "op_income", "capex", "cash", "lt_debt", "shares_out",
+               "st_debt", "cfo", "current_assets", "current_liabilities",
+               "cogs"]  # EDGAR 基本面字段（季度财报数，见 _load_fundamentals）
 # 程序自算的派生字段（经典库公式直接引用，见 _derived_fields；只用当日及以前数据）
 DERIVED_FIELDS = ["adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", "adv60", "adv180",
                   "月成交量", "vw", "典型价", "月收益", "去年同月月收益", "市场三日收益",
@@ -30,7 +32,7 @@ DERIVED_FIELDS = ["adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", 
 LOAD_END = "2016-12-31"   # 数据加载截止日（回测脚本按数据段改这个值）
 ID_COL = "permno"          # 股票标识列
 FIELDS = ["open", "high", "low", "close", "volume", "mktcap", "mktret",
-          "ivol20", "resid_ret", "returns"] + FUND_FIELDS + DERIVED_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 10 个为 EDGAR 基本面字段；派生字段见 DERIVED_FIELDS）
+          "ivol20", "resid_ret", "returns"] + FUND_FIELDS + DERIVED_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 15 个为 EDGAR 基本面字段；派生字段见 DERIVED_FIELDS）
 MIN_STOCKS = 10            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
 SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时填充
 
@@ -83,7 +85,7 @@ def load_wide():
 
 def _load_fundamentals(close, mask):
     """读基本面长表（data/fundamentals.parquet）并转成宽表：
-    列为 date、permno、10 个基本面字段，外加 10 个 filed 日期列（此处忽略，只用数值列）。
+    列为 date、permno、15 个基本面字段，外加 15 个 filed 日期列（此处忽略，只用数值列）。
     值是季度财报数、对齐时已按 filed 披露日期往后填充；此处再按日历向前填充一次，
     使稀疏的披露日行也能对齐到每个交易日（文件本身已是日频时填充无作用）。
     口径与行情字段一致：只服从 LOAD_END（读时过滤），只在成分期内有值（mask 过滤）。

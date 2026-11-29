@@ -130,11 +130,11 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 - 成分区间 `data/membership_intervals.parquet`：每只股票进出标普 500 的起止日期。加载时按它过滤，股票只在成分期内有值。
 - 市场基准 `data/spy_benchmark.parquet`：每日市场收益，公式中的 mktret 来自这里。
 - 程序自算字段：ivol20（20 日特质波动）、resid_ret（当日残差收益），加载时由 engine.py 算出；returns（日收益率 close/delay(close,1)−1）由 engine.py 在加载时派生，只在成分期内有值。
-- 基本面 `data/fundamentals.parquet`：EDGAR 季度财报，长格式（date、permno、10 个基本面字段，另有 10 个 filed 日期列供对齐核查、加载时不用），2009 年中起才有（按 filed 披露日期算，2009 年 7 月前无值）。
+- 基本面 `data/fundamentals.parquet`：EDGAR 季度财报，长格式（date、permno、15 个基本面字段，另有 15 个 filed 日期列供对齐核查、加载时不用），2009 年中起才有（按 filed 披露日期算，2009 年 7 月前无值）。
 
-公式可用字段共 52 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out，以及程序自算的派生字段 adv5、adv10、adv15、adv20、adv30、adv40、adv50、adv60、adv180、月成交量、vw、典型价、月收益、去年同月月收益、市场三日收益、上涨日涨幅、下跌日跌幅、上涨幅、下跌幅、典型价上涨日资金流、典型价下跌日资金流、真实波幅、振幅、OBV、已实现方差、双幂变差、DX、α、买压、时间序号、个股在面板中首次出现以来的月数、换手率。
+公式可用字段共 57 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out、st_debt、cfo、current_assets、current_liabilities、cogs，以及程序自算的派生字段 adv5、adv10、adv15、adv20、adv30、adv40、adv50、adv60、adv180、月成交量、vw、典型价、月收益、去年同月月收益、市场三日收益、上涨日涨幅、下跌日跌幅、上涨幅、下跌幅、典型价上涨日资金流、典型价下跌日资金流、真实波幅、振幅、OBV、已实现方差、双幂变差、DX、α、买压、时间序号、个股在面板中首次出现以来的月数、换手率。
 
-字段口径（开工前闭合，见第 1 轮复盘 F7）：价格为拆股调整后价格；volume 按 panel 原值使用，engine 内不做复权处理；mktcap ÷ close = 隐含股数（拆股调整后口径），volume ÷ (mktcap ÷ close) = 换手率；mktret 取自 spy_benchmark.parquet 的 vwretd（市值加权市场收益），每日全股相同；ivol20 是 20 日滚动回归（个股日收益对市场收益）的残差标准差，日频、未年化，窗口须满 20 日、用当日及以前数据；resid_ret 是当日残差收益（个股日收益减同一 20 日窗口的拟合值）；基本面 10 个字段均为季度财报数，按 filed 披露日期往后填充到每个交易日（只用披露日及以前的数据，无未来信息）：revenue 营业收入、net_income 净利润、total_assets 总资产、book_equity 净资产（股东权益）、rnd 研发费用、op_income 经营利润、capex 资本开支、cash 现金及等价物、lt_debt 长期负债、shares_out 流通股数；金额类（除 shares_out 外）单位为美元，shares_out 单位为股数；2009 年中起才有，2009 年 7 月前无值（早期 XBRL 是事后补录，按 filed 披露日期算）；注意事项：rnd 覆盖率约 44% 是行业属性（很多行业本来就没有研发支出），缺失不代表数据错误；rnd 约 13% 的季度是全年总数（仅在 10-K 里披露），作季度流量用时慎用；shares_out 有 109 家用的是已发行股数（含库存股）口径，与流通股口径存在差异；IFRS 申报公司已解析，但 10 家均未进面板（映射 permno 窗口与数据窗口不重叠）；映射不上 EDGAR 的成分股在这些字段上为缺失；全部字段只在标普 500 成分期内有值（membership_intervals.parquet 过滤）。
+字段口径（开工前闭合，见第 1 轮复盘 F7）：价格为拆股调整后价格；volume 按 panel 原值使用，engine 内不做复权处理；mktcap ÷ close = 隐含股数（拆股调整后口径），volume ÷ (mktcap ÷ close) = 换手率；mktret 取自 spy_benchmark.parquet 的 vwretd（市值加权市场收益），每日全股相同；ivol20 是 20 日滚动回归（个股日收益对市场收益）的残差标准差，日频、未年化，窗口须满 20 日、用当日及以前数据；resid_ret 是当日残差收益（个股日收益减同一 20 日窗口的拟合值）；基本面 15 个字段均为季度财报数，按 filed 披露日期往后填充到每个交易日（只用披露日及以前的数据，无未来信息）：revenue 营业收入、net_income 净利润、total_assets 总资产、book_equity 净资产（股东权益）、rnd 研发费用、op_income 经营利润、capex 资本开支、cash 现金及等价物、lt_debt 长期负债、shares_out 流通股数、st_debt 短期负债、cfo 经营活动现金流、current_assets 流动资产、current_liabilities 流动负债、cogs 销售成本；金额类（除 shares_out 外）单位为美元，shares_out 单位为股数；2009 年中起才有，2009 年 7 月前无值（早期 XBRL 是事后补录，按 filed 披露日期算）；注意事项：rnd 覆盖率约 44% 是行业属性（很多行业本来就没有研发支出），缺失不代表数据错误；rnd 约 13% 的季度是全年总数（仅在 10-K 里披露），作季度流量用时慎用；cfo 约 2.5% 的季度不是真季度值（其中约 700 个季度是 YTD 数直接当季度用，Q2/Q3 会偏大约 2–3 倍），cogs 约 0.8%（多为 Q4 槽位放全年总数），作季度流量用时慎用；shares_out 有 109 家用的是已发行股数（含库存股）口径，与流通股口径存在差异；IFRS 申报公司已解析，但 10 家均未进面板（映射 permno 窗口与数据窗口不重叠）；映射不上 EDGAR 的成分股在这些字段上为缺失；全部字段只在标普 500 成分期内有值（membership_intervals.parquet 过滤）。
 
 派生字段（程序自算，只用当日及以前数据，无未来信息；只在成分期内有值）：advN 为过去 N 日平均成交量（N=5、10、15、20、30、40、50、60、180）；月成交量为过去 21 日成交量之和；vw 与典型价均为 (最高+最低+收盘)/3；月收益为收盘/21 日前收盘−1；去年同月月收益为月收益再往前推 252 日；市场三日收益为市场收益过去 3 日复利；上涨日涨幅为上涨日取日收益、否则 0，下跌日跌幅为下跌日取亏损绝对值、否则 0；上涨幅为上涨日取涨幅、否则 0，下跌幅为下跌日取跌幅绝对值、否则 0；典型价上涨日资金流为典型价上涨日取典型价×成交量、否则 0，典型价下跌日资金流同理（以典型价涨跌分方向）；真实波幅为 max(高−低, |高−昨收|, |低−昨收|)；振幅为 (最高−最低)/收盘；OBV 为按涨跌方向累计成交量；已实现方差与双幂变差均为 20 日口径，已实现方差为日收益平方和，双幂变差为 (π/2)×|日收益|×|前一日收益| 之和；DX 为方向运动指数（+DM/−DM 经 EMA(14) 平滑成 +DI/−DI 后合成，+DM/−DM 按 Wilder 定义）；α 为 Corwin-Schultz α（由连续两日高低价合成，见 engine.py）；买压为收盘 − min(最低, 昨收)；时间序号为交易日计数（自 0 起）；个股在面板中首次出现以来的月数为日历月数；换手率为成交量×收盘/总市值（日换手）。
 
@@ -142,7 +142,7 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 
 ### 算子
 
-共 46 个，另有二元运算（只允许 + − * / **，除法遇无穷记缺失）与比较运算（< > <= >= == !=，成立取 1.0、否则 0.0；任一输入缺失则缺失），以及常量 nan（缺失值，用于 where 的“否则缺失”分支）。公式只能用下面列出的算子与上面的 52 个字段，窗口参数必须是正整数。
+共 46 个，另有二元运算（只允许 + − * / **，除法遇无穷记缺失）与比较运算（< > <= >= == !=，成立取 1.0、否则 0.0；任一输入缺失则缺失），以及常量 nan（缺失值，用于 where 的“否则缺失”分支）。公式只能用下面列出的算子与上面的 57 个字段，窗口参数必须是正整数。
 
 通用口径：时序算子窗口内缺一日，输出缺失（必须满窗）；任一算子所需输入缺失，输出缺失。
 

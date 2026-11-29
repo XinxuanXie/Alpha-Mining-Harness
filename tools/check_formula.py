@@ -14,6 +14,7 @@ from collections import Counter
 FIELDS = {"open", "high", "low", "close", "volume", "mktcap", "mktret", "ivol20", "resid_ret", "returns",
           "revenue", "net_income", "total_assets", "book_equity", "rnd",
           "op_income", "capex", "cash", "lt_debt", "shares_out",
+          "st_debt", "cfo", "current_assets", "current_liabilities", "cogs",
           "adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", "adv60", "adv180",
           "月成交量", "vw", "典型价", "月收益", "去年同月月收益", "市场三日收益",
           "上涨日涨幅", "下跌日跌幅", "上涨幅", "下跌幅",
