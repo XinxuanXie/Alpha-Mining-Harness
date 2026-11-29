@@ -12,7 +12,13 @@ from collections import Counter
 # ============================================================
 FIELDS = {"open", "high", "low", "close", "volume", "mktcap", "mktret", "ivol20", "resid_ret", "returns",
           "revenue", "net_income", "total_assets", "book_equity", "rnd",
-          "op_income", "capex", "cash", "lt_debt", "shares_out"}
+          "op_income", "capex", "cash", "lt_debt", "shares_out",
+          "adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", "adv60", "adv180",
+          "月成交量", "vw", "典型价", "月收益", "去年同月月收益", "市场三日收益",
+          "上涨日涨幅", "下跌日跌幅", "上涨幅", "下跌幅",
+          "典型价上涨日资金流", "典型价下跌日资金流",
+          "真实波幅", "振幅", "OBV", "已实现方差", "双幂变差", "DX", "α", "买压",
+          "时间序号", "个股在面板中首次出现以来的月数", "换手率"}
 
 OPS_1 = {"neg", "abs", "log", "sign", "sqrt", "inverse",
          "rank", "rank_sector", "sector_mean", "zscore", "winsorize",

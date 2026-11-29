@@ -20,10 +20,17 @@ PRECOMP_PATH = os.path.join(BASE, "data", "precomp_fields.parquet")
 FUND_PATH = os.path.join(BASE, "data", "fundamentals.parquet")
 FUND_FIELDS = ["revenue", "net_income", "total_assets", "book_equity", "rnd",
                "op_income", "capex", "cash", "lt_debt", "shares_out"]  # EDGAR 基本面字段（季度财报数，见 _load_fundamentals）
+# 程序自算的派生字段（经典库公式直接引用，见 _derived_fields；只用当日及以前数据）
+DERIVED_FIELDS = ["adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", "adv60", "adv180",
+                  "月成交量", "vw", "典型价", "月收益", "去年同月月收益", "市场三日收益",
+                  "上涨日涨幅", "下跌日跌幅", "上涨幅", "下跌幅",
+                  "典型价上涨日资金流", "典型价下跌日资金流",
+                  "真实波幅", "振幅", "OBV", "已实现方差", "双幂变差", "DX", "α", "买压",
+                  "时间序号", "个股在面板中首次出现以来的月数", "换手率"]
 LOAD_END = "2016-12-31"   # 数据加载截止日（回测脚本按数据段改这个值）
 ID_COL = "permno"          # 股票标识列
 FIELDS = ["open", "high", "low", "close", "volume", "mktcap", "mktret",
-          "ivol20", "resid_ret", "returns"] + FUND_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 10 个为 EDGAR 基本面字段）
+          "ivol20", "resid_ret", "returns"] + FUND_FIELDS + DERIVED_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 10 个为 EDGAR 基本面字段；派生字段见 DERIVED_FIELDS）
 MIN_STOCKS = 10            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
 SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时填充
 
@@ -70,6 +77,8 @@ def load_wide():
     ivol, resid = _precomp_fields(close, wide["mktret"])
     wide["ivol20"] = ivol.where(mask)
     wide["resid_ret"] = resid.where(mask)
+    for f, w in _derived_fields(wide, mask).items():
+        wide[f] = w
     return wide
 
 def _load_fundamentals(close, mask):
@@ -130,6 +139,107 @@ def _precomp_fields(close, mktret):
     except Exception:
         pass
     return ivol, resid
+
+def _compute_dx(high, low, close, tr, mask):
+    """方向运动指数 DX：+DM/-DM 经 EMA(14) 平滑成 +DI/-DI 后合成。
+    +DM/-DM 为方向 movement；真实波幅 tr 由调用方传入。只用当日及以前数据。"""
+    prev_high = high.shift(1)
+    prev_low = low.shift(1)
+    up_move = high - prev_high
+    down_move = prev_low - low
+    plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0).where(up_move.notna() & down_move.notna())
+    minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0).where(up_move.notna() & down_move.notna())
+    def ema(s):
+        out = s.ewm(span=14, adjust=False, min_periods=14).mean()
+        valid = s.notna().rolling(14, min_periods=14).sum() == 14
+        return out.where(valid)
+    atr = ema(tr)
+    plus_di = 100 * ema(plus_dm) / atr
+    minus_di = 100 * ema(minus_dm) / atr
+    denom = plus_di + minus_di
+    dx = 100 * (plus_di - minus_di).abs() / denom
+    return dx.where((denom > 0) & atr.notna()).where(mask)
+
+def _compute_cs_alpha(high, low, mask):
+    """Corwin-Schultz α：由连续两日（当日与前一日）高低价合成。
+    β=[ln(H/L)]^2 两日和，γ=[ln(max(H)/min(L))]^2，α=(√(2β)-√β)/(3-2√2)-√(γ/(3-2√2))。"""
+    hl = np.log(high / low)
+    beta = hl ** 2 + hl.shift(1) ** 2
+    hmax = pd.DataFrame(np.maximum(high.to_numpy(), high.shift(1).to_numpy()),
+                        index=high.index, columns=high.columns)
+    lmin = pd.DataFrame(np.minimum(low.to_numpy(), low.shift(1).to_numpy()),
+                        index=low.index, columns=low.columns)
+    gamma = np.log(hmax / lmin) ** 2
+    k = 3 - 2 * np.sqrt(2)
+    alpha = (np.sqrt(2 * beta) - np.sqrt(beta)) / k - np.sqrt(gamma / k)
+    return alpha.where(mask)
+
+def _months_since_first(close, mask):
+    """个股在面板中首次出现以来的月数（日历月，自首次出现当月起算）。"""
+    out = pd.DataFrame(np.nan, index=close.index, columns=close.columns)
+    for col in close.columns:
+        s = close[col]
+        f = s.first_valid_index()
+        if f is None:
+            continue
+        out[col] = (close.index.year - f.year) * 12 + (close.index.month - f.month)
+    return out.where(mask)
+
+def _derived_fields(wide, mask):
+    """程序自算的派生字段（经典库公式直接引用）：成交量均值、典型价、月收益、涨跌幅、
+    真实波幅、DX、Corwin-Schultz α、买压、时间序号、上市月数等。
+    全部只用当日及以前数据（无未来信息），只在成分期内有值（mask 过滤）。"""
+    close = wide["close"]
+    high = wide["high"]
+    low = wide["low"]
+    volume = wide["volume"]
+    mktret = wide["mktret"]
+    returns = wide["returns"]
+    out = {}
+    for n in (5, 10, 15, 20, 30, 40, 50, 60, 180):
+        out[f"adv{n}"] = volume.rolling(n, min_periods=n).mean().where(mask)
+    out["月成交量"] = volume.rolling(21, min_periods=21).sum().where(mask)
+    typ = (high + low + close) / 3
+    out["vw"] = typ.where(mask)
+    out["典型价"] = typ.where(mask)
+    mret = close / close.shift(21) - 1
+    out["月收益"] = mret.where(mask)
+    out["去年同月月收益"] = mret.shift(252).where(mask)
+    mkt = mktret.iloc[:, 0]
+    m3 = (1 + mkt).rolling(3, min_periods=3).apply(lambda w: w.prod() - 1, raw=True)
+    out["市场三日收益"] = pd.DataFrame(
+        np.repeat(m3.to_numpy()[:, None], len(close.columns), axis=1),
+        index=close.index, columns=close.columns).where(mask)
+    out["上涨日涨幅"] = returns.clip(lower=0).where(mask)
+    out["下跌日跌幅"] = (-returns).clip(lower=0).where(mask)
+    up = close - close.shift(1)
+    out["上涨幅"] = up.clip(lower=0).where(mask)
+    out["下跌幅"] = (-up).clip(lower=0).where(mask)
+    dtyp = typ - typ.shift(1)
+    mf = typ * volume
+    out["典型价上涨日资金流"] = mf.where(dtyp > 0, 0.0).where(dtyp.notna()).where(mask)
+    out["典型价下跌日资金流"] = mf.where(dtyp < 0, 0.0).where(dtyp.notna()).where(mask)
+    prev_close = close.shift(1)
+    tr = pd.DataFrame(np.maximum.reduce([
+        (high - low).to_numpy(),
+        (high - prev_close).abs().to_numpy(),
+        (low - prev_close).abs().to_numpy()]),
+        index=close.index, columns=close.columns)
+    out["真实波幅"] = tr.where(mask)
+    out["振幅"] = ((high - low) / close).where(mask)
+    out["OBV"] = (np.sign(returns) * volume).cumsum().where(mask)
+    out["已实现方差"] = (returns ** 2).rolling(20, min_periods=20).sum().where(mask)
+    out["双幂变差"] = (np.pi / 2 * (returns.abs() * returns.shift(1).abs()).rolling(20, min_periods=20).sum()).where(mask)
+    out["DX"] = _compute_dx(high, low, close, tr, mask)
+    out["α"] = _compute_cs_alpha(high, low, mask)
+    out["买压"] = (close - pd.DataFrame(np.minimum(low.to_numpy(), prev_close.to_numpy()),
+        index=close.index, columns=close.columns)).where(mask)
+    tdx = pd.DataFrame(np.repeat(np.arange(len(close.index))[:, None], len(close.columns), axis=1),
+        index=close.index, columns=close.columns, dtype=float)
+    out["时间序号"] = tdx.where(mask)
+    out["个股在面板中首次出现以来的月数"] = _months_since_first(close, mask)
+    out["换手率"] = (volume * close / wide["mktcap"]).where(mask)
+    return out
 
 # ============================================================
 # 算公式：表达式只能用算子清单中的算子与二十个字段
