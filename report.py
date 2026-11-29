@@ -81,10 +81,10 @@ def default_out(segment, formula):
     return os.path.join("results", f"report_{segment}_{stamp}.html")
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("formula")
-    ap.add_argument("--segment", choices=list(SEGMENTS), default="is")
-    ap.add_argument("--out", default=None)
+    ap = argparse.ArgumentParser(description="单文件 HTML 报告：多空累计收益图、成绩单表、分年表。")
+    ap.add_argument("formula", help='要出报告的因子公式，例如 "neg(close / delay(close, 20) - 1)"')
+    ap.add_argument("--segment", choices=list(SEGMENTS), default="is", help="数据段：is、oos、holdout；默认 is")
+    ap.add_argument("--out", default=None, help="输出 HTML 路径；不给则与成绩单 JSON 同名同存于 results/")
     a = ap.parse_args()
     load_end, seg_start, seg_end, seg_name = SEGMENTS[a.segment]
     ok, bad = engine.check_whitelist(a.formula)

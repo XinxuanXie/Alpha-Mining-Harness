@@ -199,7 +199,7 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 | 脚本 | 用途 |
 |---|---|
 | `python tools/check_formula.py "<公式>"` | 公式校验：结构、字段、算子合法性与算子计数，不接触数据 |
-| `python tools/backtest/backtest.py --segment is\|oos\|holdout --formula "<公式>" [--hypothesis Hxxx --version vx]` | 回测统一入口：成绩单 v2、基线对照、全库百分位，并登记进 `research/registry.jsonl` |
+| `python tools/backtest/backtest.py --segment is --formula "<公式>"` | 回测统一入口：成绩单 v2、基线对照、全库百分位，并登记进 `research/registry.jsonl`。最短用法只须 `--segment` + `--formula`；`--hypothesis Hxxx --version vx` 等只在要关联池子/写登记备注时才加（`--help` 见各参数说明） |
 | `python tools/backtest/combine.py --segment is --formulas "<公式1>" "<公式2>"` | 等权多因子合成（rank 平均，不拟合）+ 合成成绩单与增量 |
 | `python tools/backtest/run_null.py` | 零分布批量跑：全库白名单通过条目逐条试算 IS，写 `benchmarks/is_null.json` |
 | `python tools/backtest/extract_library.py` | 经典库抽取：从 `classic_library/` 原文生成 `formulas.json` 与 `benchmarks/gap_report.md` |

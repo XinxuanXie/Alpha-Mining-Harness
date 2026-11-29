@@ -44,15 +44,15 @@ def pairwise_rank_corr(factors, labels):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="等权多因子合成（rank 平均，不拟合）")
-    ap.add_argument("--segment", choices=list(bt.SEGMENTS), default="is")
-    ap.add_argument("--formulas", nargs="+", default=None)
-    ap.add_argument("--batch", default=None)
-    ap.add_argument("--hypothesis", default=None)
-    ap.add_argument("--version", default=None)
-    ap.add_argument("--notes", default=None)
-    ap.add_argument("--cost-bps", type=int, default=bt.COST_BPS)
-    ap.add_argument("--no-register", action="store_true")
+    ap = argparse.ArgumentParser(description="等权多因子合成（rank 平均，不拟合）。最短用法：--segment is --formulas \"<公式1>\" \"<公式2>\"。")
+    ap.add_argument("--segment", choices=list(bt.SEGMENTS), default="is", help="数据段：is、oos、holdout（holdout 须走 backtest.py 的授权）；默认 is")
+    ap.add_argument("--formulas", nargs="+", default=None, help="要合成的两个及以上公式；与 --batch 二选一")
+    ap.add_argument("--batch", default=None, help="批量合成的文件；与 --formulas 二选一")
+    ap.add_argument("--hypothesis", default=None, help="对子编号，如 H006；不给则不关联池子")
+    ap.add_argument("--version", default=None, help="版本号，如 v1；不给则登记里版本为空")
+    ap.add_argument("--notes", default=None, help="备注，写进登记；可空")
+    ap.add_argument("--cost-bps", type=int, default=bt.COST_BPS, help=f"单边交易成本（基点），默认 {bt.COST_BPS}")
+    ap.add_argument("--no-register", action="store_true", help="只跑不登记（不写 research/registry.jsonl）")
     args = ap.parse_args()
     if bool(args.formulas) == bool(args.batch):
         print("须且只能给 --formulas 或 --batch 其中一个")

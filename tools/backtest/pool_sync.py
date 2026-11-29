@@ -139,22 +139,23 @@ def find_section(lines, hid):
     return start, end
 
 
-def sync_record(lines, rec):
-    """把一条登记写进池子对应条目。返回 (changed, message)。"""
+def sync_record(lines, rec, dry_run=False):
+    """把一条登记写进池子对应条目。返回 (changed, message)。
+    dry_run 时只说将要做的事（将更新/将写入），不改文件。"""
     hid = rec.get("hypothesis_id") or ""
     ver = rec.get("version") or ""
     seg = rec.get("segment") or ""
     begin, end, block = build_block(rec)
     start, sec_end = find_section(lines, hid)
     if start is None:
-        return False, f"{hid} {ver} {seg}：池中无此编号条目，跳过"
+        return False, f"{hid} {ver} {seg}：池中无此编号条目（可能缺 ### 标题），跳过"
     # 块已存在则原地替换（块的第一行就是 begin 标记，整块替换，不留残行）
     for i in range(start, sec_end):
         if lines[i].strip() == begin:
             for j in range(i, sec_end):
                 if lines[j].strip() == end:
                     lines[i:j + 1] = block
-                    return True, f"{hid} {ver} {seg}：已更新成绩单块"
+                    return True, f"{hid} {ver} {seg}：{'将更新' if dry_run else '已更新'}成绩单块"
             return False, f"{hid} {ver} {seg}：成绩单块标记不完整（有 begin 无 end），请手工检查后重跑"
     # 不存在则插入：接在该条目内最后一个成绩单块之后，否则接在条目末尾
     insert_at = sec_end
@@ -166,18 +167,18 @@ def sync_record(lines, rec):
     if insert_at > start and lines[insert_at - 1].strip() != "":
         prefix = [""]
     lines[insert_at:insert_at] = prefix + block + [""]
-    return True, f"{hid} {ver} {seg}：已写入成绩单块"
+    return True, f"{hid} {ver} {seg}：{'将写入' if dry_run else '已写入'}成绩单块"
 
 
 def main():
     ap = argparse.ArgumentParser(description="把 registry.jsonl 的成绩单摘要写回 hypothesis_pool.md")
     ap.add_argument("--hypothesis", default=None, help="对子编号，如 H006")
-    ap.add_argument("--version", default=None)
-    ap.add_argument("--segment", default=None, choices=["is", "oos", "holdout"])
+    ap.add_argument("--version", default=None, help="版本号，如 v1；不给则同步该对子的全部版本")
+    ap.add_argument("--segment", default=None, choices=["is", "oos", "holdout"], help="数据段，不给则同步全部段")
     ap.add_argument("--all", action="store_true", help="同步登记表里全部池内对子")
     ap.add_argument("--dry-run", action="store_true", help="只打印将要做的事，不写文件")
-    ap.add_argument("--pool", default=POOL_PATH)
-    ap.add_argument("--registry", default=REGISTRY_PATH)
+    ap.add_argument("--pool", default=POOL_PATH, help="假设池文件路径（默认 research/hypothesis_pool.md）")
+    ap.add_argument("--registry", default=REGISTRY_PATH, help="登记文件路径（默认 research/registry.jsonl）")
     args = ap.parse_args()
     if not args.all and not args.hypothesis:
         print("用法：--hypothesis Hxxx 或 --all")
@@ -203,7 +204,7 @@ def main():
         lines = f.read().split("\n")
     failed = 0
     for r in selected:
-        changed, msg = sync_record(lines, r)
+        changed, msg = sync_record(lines, r, dry_run=args.dry_run)
         if args.dry_run:
             print(f"[dry-run] {msg}")
         else:
@@ -211,7 +212,7 @@ def main():
         if not changed:
             failed += 1
     if args.dry_run:
-        print("dry-run：未写文件")
+        print("dry-run：只看不写，未改文件")
         return 0 if failed == 0 else 1
     with open(args.pool, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))

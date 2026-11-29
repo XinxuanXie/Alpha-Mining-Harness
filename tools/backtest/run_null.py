@@ -23,9 +23,9 @@ FORMULAS_JSON = os.path.join(ROOT, "classic_library", "formulas.json")
 
 
 def main():
-    ap = argparse.ArgumentParser(description="零分布批量跑：全库白名单通过条目逐条试算 IS")
-    ap.add_argument("--segment", choices=["is"], default="is")
-    ap.add_argument("--out", default=os.path.join(ROOT, "benchmarks", "is_null.json"))
+    ap = argparse.ArgumentParser(description="零分布批量跑：全库白名单通过条目逐条试算 IS，写 benchmarks/is_null.json（基线集与全库百分位的依据）。")
+    ap.add_argument("--segment", choices=["is"], default="is", help="只跑 IS 段")
+    ap.add_argument("--out", default=os.path.join(ROOT, "benchmarks", "is_null.json"), help="输出路径，默认 benchmarks/is_null.json")
     args = ap.parse_args()
     with open(FORMULAS_JSON, encoding="utf-8") as f:
         lib = json.load(f)
