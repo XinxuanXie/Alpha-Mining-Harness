@@ -384,6 +384,25 @@ def _ts_cov(x, y, d):
     valid = (x.notna() & y.notna()).rolling(d, min_periods=d).sum() == d
     return out.where(valid)
 
+def _ts_downbeta(a, b, d):
+    # 下行 beta：Cov(a, b | b<0) / Var(b | b<0)，过去 d 日（b 为市场收益时即 Ang/Chen/Xing 2006 的 downside beta，阈值取 0）；
+    # 0 填充法：下行日取原值、其余日取 0，再以 ts_sum 求和除以下行日数；下行日须 >= 20 日且分母方差 > 0；窗口须满 d 日
+    down = (b < 0).astype(float).where(b.notna())
+    R = a.where(b < 0, 0.0).where(b.notna())
+    M = b.where(b < 0, 0.0).where(b.notna())
+    n = down.rolling(d, min_periods=d).sum()
+    Si = R.rolling(d, min_periods=d).sum()
+    Sm = M.rolling(d, min_periods=d).sum()
+    Sim = (R * M).rolling(d, min_periods=d).sum()
+    Smm = (M * M).rolling(d, min_periods=d).sum()
+    mean_i = Si / n
+    mean_m = Sm / n
+    cov = Sim / n - mean_i * mean_m
+    var = Smm / n - mean_m * mean_m
+    out = cov / var
+    valid = (n >= 20) & (var > 0)
+    return out.where(valid)
+
 def _compare(a, b, op):
     # 逐格比较，成立取 1.0、否则 0.0；任一输入缺失则缺失（与 gt 口径一致）
     if op == "lt":
@@ -517,6 +536,7 @@ OPS = {
     "ts_argmax": lambda a, d: _ts_arg_extreme(a, d, True),
     "ts_argmin": lambda a, d: _ts_arg_extreme(a, d, False),
     "ts_beta": _ts_beta,
+    "ts_downbeta": _ts_downbeta,
     "ts_quantile": _ts_quantile,
     "ts_cov": _ts_cov,
     "min": lambda *args: _minmax(args, np.minimum),
@@ -532,7 +552,7 @@ OPS = {
 }
 WINDOW_OPS = {"delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
               "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin", "ts_beta",
-              "ts_quantile", "ts_cov", "EMA", "decay_linear", "ts_slope", "ts_fitted", "ts_product"}
+              "ts_downbeta", "ts_quantile", "ts_cov", "EMA", "decay_linear", "ts_slope", "ts_fitted", "ts_product"}
 
 def _eval(node, wide):
     if isinstance(node, ast.Expression):
@@ -596,7 +616,7 @@ def _eval(node, wide):
         else:
             arity = {"neg": 1, "abs": 1, "log": 1, "rank": 1, "rank_sector": 1, "sector_mean": 1, "ts_corr": 3,
                      "sign": 1, "sqrt": 1, "inverse": 1, "zscore": 1, "winsorize": 1, "where": 3, "ts_beta": 3,
-                     "ts_quantile": 3, "ts_cov": 3, "ts_fitted": 3, "exp": 1, "scale": 1, "IndNeutralize": 1}.get(name, 2)
+                     "ts_downbeta": 3, "ts_quantile": 3, "ts_cov": 3, "ts_fitted": 3, "exp": 1, "scale": 1, "IndNeutralize": 1}.get(name, 2)
             if len(node.args) != arity:
                 raise ValueError(f"算子 {name} 需要 {arity} 个参数，给了 {len(node.args)} 个")
         args = [_eval(a, wide) for a in node.args]

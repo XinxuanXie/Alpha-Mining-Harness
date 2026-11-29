@@ -41,7 +41,7 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 
 计算与工具：
 
-- `engine.py`：计算引擎，读数据、公式求值（45 个算子）、白名单检查；黑盒，按用法调用，不读源码。
+- `engine.py`：计算引擎，读数据、公式求值（46 个算子）、白名单检查；黑盒，按用法调用，不读源码。
 - `data/`：数据文件（不进仓库）：`panel.parquet`（行情主表）、`securities.parquet`（GICS 行业）、`membership_intervals.parquet`（成分区间）、`spy_benchmark.parquet`（市场收益）、`fundamentals.parquet`（EDGAR 基本面）；`precomp_fields.parquet` 是程序自动生成的缓存（ivol20、resid_ret），首次运行生成，删掉自动重建。
 - `tools/check_formula.py`：公式校验（结构、字段、算子合法性与算子计数，不接触数据）。
 - `tools/backtest/backtest.py`：回测统一入口（成绩单 v2、基线对照、登记 `research/registry.jsonl`）。
@@ -142,17 +142,18 @@ subagent 由你临时创建，在独立上下文中执行，只交回摘要（�
 
 ### 算子
 
-共 45 个，另有二元运算（只允许 + − * / **，除法遇无穷记缺失）与比较运算（< > <= >= == !=，成立取 1.0、否则 0.0；任一输入缺失则缺失），以及常量 nan（缺失值，用于 where 的“否则缺失”分支）。公式只能用下面列出的算子与上面的 52 个字段，窗口参数必须是正整数。
+共 46 个，另有二元运算（只允许 + − * / **，除法遇无穷记缺失）与比较运算（< > <= >= == !=，成立取 1.0、否则 0.0；任一输入缺失则缺失），以及常量 nan（缺失值，用于 where 的“否则缺失”分支）。公式只能用下面列出的算子与上面的 52 个字段，窗口参数必须是正整数。
 
 通用口径：时序算子窗口内缺一日，输出缺失（必须满窗）；任一算子所需输入缺失，输出缺失。
 
-时序（24），窗口记为 d：
+时序（25），窗口记为 d：
 
 - delay(x, d)：x 在 d 日前的值。delta(x, d)：x − delay(x, d)。
 - ts_mean、ts_sum、ts_std、ts_min、ts_max、ts_median、ts_skew、ts_kurt(x, d)：过去 d 日（含当日）的均值、总和、标准差、最小值、最大值、中位数、偏度、峰度。
 - ts_rank(x, d)：当日值与此前 d−1 日逐一比较，（小于当日的天数 + 0.5 × 相等天数）/ (d−1)，值域 [0, 1]。
 - ts_corr(x, y, d)：过去 d 日两序列的相关系数，两序列须 d 日全不缺。
 - ts_beta(a, b, d)：过去 d 日 cov(a, b) / var(b)。
+- ts_downbeta(a, b, d)：过去 d 日下行 beta，即 Cov(a, b | b<0) / Var(b | b<0)（b 为市场收益时即 Ang/Chen/Xing 2006 的 downside beta，阈值取 0）；下行日须 >= 20 日且分母方差 > 0，否则缺失；窗口须满 d 日。
 - ts_decay(x, d)：指数加权均值，d 是半衰期（天），不是普通窗口；须满 d 日才有值。
 - ts_count(x, d)：过去 d 日 x 的总和；对 0/1 条件即满足的天数，对一般数值是求和，不是计非空个数。
 - ts_argmax、ts_argmin(x, d)：窗口内最大值、最小值距今的天数，0 表示就在当日；窗口含缺失则缺失。

@@ -24,14 +24,14 @@ FIELDS = {"open", "high", "low", "close", "volume", "mktcap", "mktret", "ivol20"
 OPS_1 = {"neg", "abs", "log", "sign", "sqrt", "inverse",
          "rank", "rank_sector", "sector_mean", "zscore", "winsorize",
          "exp", "scale", "IndNeutralize"}                                        # 一元算子
-OPS_3 = {"where", "ts_corr", "ts_beta", "ts_quantile", "ts_cov", "ts_fitted"}     # 三元算子
+OPS_3 = {"where", "ts_corr", "ts_beta", "ts_downbeta", "ts_quantile", "ts_cov", "ts_fitted"}     # 三元算子
 OPS_2 = {"delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank",
          "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
          "gt", "resid", "power", "signed_power", "min", "max",
          "EMA", "decay_linear", "ts_slope", "ts_product"}                      # 二元算子（其余默认二元；min/max 例外，接 2 个及以上）
 WINDOW_OPS = {"delay", "delta", "ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank",
               "ts_corr", "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count",
-              "ts_argmax", "ts_argmin", "ts_beta", "ts_quantile", "ts_cov",
+              "ts_argmax", "ts_argmin", "ts_beta", "ts_downbeta", "ts_quantile", "ts_cov",
               "EMA", "decay_linear", "ts_slope", "ts_fitted", "ts_product"}     # 末位参数是窗口 d（ts_quantile 除外：窗口是第 2 个参数）
 
 

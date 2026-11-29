@@ -70,9 +70,9 @@ permission:
 
 公式可用字段共 52 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out，以及程序自算的派生字段 adv5、adv10、adv15、adv20、adv30、adv40、adv50、adv60、adv180、月成交量、vw、典型价、月收益、去年同月月收益、市场三日收益、上涨日涨幅、下跌日跌幅、上涨幅、下跌幅、典型价上涨日资金流、典型价下跌日资金流、真实波幅、振幅、OBV、已实现方差、双幂变差、DX、α、买压、时间序号、个股在面板中首次出现以来的月数、换手率。以上数据只用于了解字段与口径，不读取其中的行情数值，不自行计算任何统计量。字段口径（ivol20、resid_ret 的窗口与对齐、mktcap/close 的含义、volume 的复权状态、基本面 10 个字段的定义与注意事项、派生字段的定义）以 SKILL.md 环境一节为准，开工前先读。
 
-算子共 45 个，另有二元运算（+ − * / **）与比较运算（< > <= >= == !=），以及常量 nan（缺失值），定义见根目录 `engine.py`：
+算子共 46 个，另有二元运算（+ − * / **）与比较运算（< > <= >= == !=），以及常量 nan（缺失值），定义见根目录 `engine.py`：
 
-- 时序：delay、delta、ts_mean、ts_sum、ts_std、ts_min、ts_max、ts_rank、ts_median、ts_skew、ts_kurt、ts_decay、ts_count、ts_argmax、ts_argmin、ts_corr、ts_beta、ts_quantile、ts_cov、EMA、decay_linear、ts_slope、ts_fitted、ts_product
+- 时序：delay、delta、ts_mean、ts_sum、ts_std、ts_min、ts_max、ts_rank、ts_median、ts_skew、ts_kurt、ts_decay、ts_count、ts_argmax、ts_argmin、ts_corr、ts_beta、ts_downbeta、ts_quantile、ts_cov、EMA、decay_linear、ts_slope、ts_fitted、ts_product
 - 截面：rank、rank_sector、sector_mean、zscore、winsorize、resid、scale、IndNeutralize
 - 变换：neg、abs、log、sign、sqrt、inverse、power、signed_power、exp、min、max
 - 条件：gt、where
