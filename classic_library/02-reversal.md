@@ -20,12 +20,12 @@
 - **C92 WQ#33 开收倒数差**：`rank(-1 * (1 - open / close))`，日内涨幅排序取负经济意义：日内涨幅过大含过度反应成分，预期次日反转修正。
 - **C96 WQ#38 价格秩×开收比**：`(-1 * rank(ts_rank(close, 10))) * rank(close / open)`经济意义：价格高位叠加日内强势属短期过热，预期反转回落。
 - **C98 WQ#43 量比秩×周跌秩**：`ts_rank(volume / adv20, 20) * ts_rank(-1 * delta(close, 7), 8)`经济意义：放量与周跌幅合成，抛压集中释放后预期反弹。
-- **C101 WQ#46 价格路径曲率**：`where(s > 0.25, -1, where(s < 0, 1, -delta(close, 1)))`，其中 s = ((delay(close, 20) - delay(close, 10)) / 10) - ((delay(close, 10) - close) / 10)，为前后两段 10 日斜率之差经济意义：价格路径曲率由正转负时趋势动能衰竭，预期反转。
-- **C102 WQ#49 路径曲率·严阈值**：`where(s < -0.1, 1, -delta(close, 1))`，s 的定义同 C101经济意义：路径曲率显著为负时属加速下跌后的超卖，预期反弹。
+- **C101 WQ#46 价格路径曲率**：`where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) > 0.25, -1, where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < 0, 1, -delta(close, 1)))`，其中 s = ((delay(close, 20) - delay(close, 10)) / 10) - ((delay(close, 10) - close) / 10)，为前后两段 10 日斜率之差经济意义：价格路径曲率由正转负时趋势动能衰竭，预期反转。
+- **C102 WQ#49 路径曲率·严阈值**：`where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < -0.1, 1, -delta(close, 1))`，s 的定义同 C101经济意义：路径曲率显著为负时属加速下跌后的超卖，预期反弹。
 - **C104 WQ#53 收盘位置变化**：`-1 * delta(((close - low) - (high - close)) / (close - low), 9)`，收盘在日内区间位置的 9 日变化取负经济意义：收盘位置变化反映日内买卖力量此消彼长，逆转后预期反转。
 - **C107 WQ#57 距峰值衰减**：`-1 * ((close - vw) / decay_linear(rank(ts_argmax(close, 30)), 2))`，收盘偏离典型价、按距 30 日高点时点的衰减权重缩放经济意义：收盘价偏离高点的幅度与时点合成，回调越深预期反转修复越强。
 - **C108 WQ#60 区间位置量加权×峰值时点**：`-(2 * scale(rank(((close - low) - (high - close)) / (high - low) * volume)) - scale(rank(ts_argmax(close, 10))))`（原文式）经济意义：量加权收盘位置与距高点时点合成，度量高位滞涨，预期反转。
 - **C119 WQ#84 典型价距高点幂变换**：`signed_power(ts_rank(vw - ts_max(vw, 15), 21), delta(close, 5))`（原文式）经济意义：典型价距高点幅度经涨跌幂变换，度量高位回调强度，预期反转。
-- **C123 WQ#90 距高点×行业量低相关**：`(rank(close - ts_max(close, 5))^ts_rank(ts_corr(IndNeutralize(adv40, subindustry), low, 5), 3)) * -1`（原文式）经济意义：距高点幅度与行业量价相关合成，个股高位回落后预期反转。
-- **C125 WQ#94 典型价距低点幂**：`(rank(vw - ts_min(vw, 12))^ts_rank(ts_corr(ts_rank(vw, 20), ts_rank(adv60, 4), 18), 3)) * -1`（原文式）经济意义：典型价距低点幅度经量价相关幂变换取负，低位反弹过热时预期回落。
-- **C126 WQ#95 开盘距低点 vs 中价量相关幂**：`(rank(open - ts_min(open, 12)) < ts_rank(rank(ts_corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 13))^5, 12)) ? 1 : 0`（原文式）经济意义：开盘距低点位置与量价相关强弱的比较，度量低位企稳程度。
+- **C123 WQ#90 距高点×行业量低相关**：`(rank(close - ts_max(close, 5)) ** ts_rank(ts_corr(IndNeutralize(adv40), low, 5), 3)) * -1`（原文按子行业中性化，数据只有 GICS 行业，降级为行业中性化）（原文式）经济意义：距高点幅度与行业量价相关合成，个股高位回落后预期反转。
+- **C125 WQ#94 典型价距低点幂**：`(rank(vw - ts_min(vw, 12)) ** ts_rank(ts_corr(ts_rank(vw, 20), ts_rank(adv60, 4), 18), 3)) * -1`（原文式）经济意义：典型价距低点幅度经量价相关幂变换取负，低位反弹过热时预期回落。
+- **C126 WQ#95 开盘距低点 vs 中价量相关幂**：`where(rank(open - ts_min(open, 12)) < ts_rank(rank(ts_corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 13)) ** 5, 12), 1, 0)`（原文式）经济意义：开盘距低点位置与量价相关强弱的比较，度量低位企稳程度。

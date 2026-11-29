@@ -1,8 +1,8 @@
 {
   "generated_by": "tools/backtest/extract_library.py",
   "total": 200,
-  "runnable": 127,
-  "excluded": 73,
+  "runnable": 190,
+  "excluded": 10,
   "note": "runnable 只代表通过白名单校验；真正可跑与否由 run_null.py 试算后判定。",
   "items": [
     {
@@ -241,11 +241,11 @@
       "family": "一、动量",
       "family_file": "01-momentum.md",
       "name": "趋势因子",
-      "formula": "mean over 窗口对 (s, l) of sign(ts_mean(close, s) / ts_mean(close, l) - 1) * (close / delay(close, l) - 1)",
+      "formula": "(sign(ts_mean(close, 5) / ts_mean(close, 20) - 1) * (close / delay(close, 20) - 1) + sign(ts_mean(close, 10) / ts_mean(close, 60) - 1) * (close / delay(close, 60) - 1) + sign(ts_mean(close, 20) / ts_mean(close, 120) - 1) * (close / delay(close, 120) - 1)) / 3",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C23",
@@ -274,11 +274,11 @@
       "family": "一、动量",
       "family_file": "01-momentum.md",
       "name": "年轻股动量",
-      "formula": "where(上市月数处于截面最短五分位, delay(close, 21) / delay(close, 147) - 1, 缺失)",
+      "formula": "where(rank(个股在面板中首次出现以来的月数) < 0.2, delay(close, 21) / delay(close, 147) - 1, nan)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 上市月数处于截面最短五分位；字段 缺失"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C26",
@@ -365,8 +365,8 @@
       "formula": "(ts_sum(月收益, 12) - 去年同月月收益) / 11",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 去年同月月收益；字段 月收益"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C34",
@@ -431,8 +431,8 @@
       "formula": "ts_corr(close / delay(close, 3) - 1, 市场三日收益, 1260) * ts_std(close / delay(close, 3) - 1, 1260) / ts_std(市场三日收益, 1260)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 市场三日收益"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C40",
@@ -452,11 +452,11 @@
       "family": "四、波动与风险",
       "family_file": "04-volatility-risk.md",
       "name": "特质波动·1 年 CAPM",
-      "formula": "neg(过去 1 年日收益对市场收益回归的残差标准差)",
+      "formula": "neg(ts_std(resid_ret, 252))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C42",
@@ -474,22 +474,24 @@
       "family": "四、波动与风险",
       "family_file": "04-volatility-risk.md",
       "name": "协偏度·月频",
-      "formula": "ts_mean((r - ts_mean(r, 60)) * power(mktret - ts_mean(mktret, 60), 2), 60) / (ts_std(r, 60) * power(ts_std(mktret, 60), 2))",
+      "formula": "ts_mean((月收益 - ts_mean(月收益, 60)) * power(mktret - ts_mean(mktret, 60), 2), 60) / (ts_std(月收益, 60) * power(ts_std(mktret, 60), 2))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 r"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C44",
       "family": "四、波动与风险",
       "family_file": "04-volatility-risk.md",
       "name": "协偏度·日频",
-      "formula": "ts_mean((r - ts_mean(r, 252)) * power(mktret - ts_mean(mktret, 252), 2), 252) / (ts_std(r, 252) * power(ts_std(mktret, 252), 2))",
-      "needs_engine_fix": false,
-      "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 r"
+      "formula": "ts_mean((returns - ts_mean(returns, 252)) * power(mktret - ts_mean(mktret, 252), 2), 252) / (ts_std(returns, 252) * power(ts_std(mktret, 252), 2))",
+      "needs_engine_fix": true,
+      "engine_fix_tags": [
+        "uses returns"
+      ],
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C45",
@@ -507,11 +509,11 @@
       "family": "四、波动与风险",
       "family_file": "04-volatility-risk.md",
       "name": "特质偏度·CAPM",
-      "formula": "neg(过去 1 个月 CAPM 残差的偏度)",
+      "formula": "neg(ts_skew(resid_ret, 21))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C47",
@@ -554,41 +556,41 @@
       "formula": "ts_slope(月成交量, 60) / ts_mean(月成交量, 60)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 ts_slope；字段 月成交量"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C51",
       "family": "五、流动性与换手",
       "family_file": "05-liquidity-turnover.md",
       "name": "成交量波动",
-      "formula": "neg(过去 36 个月月成交量的标准差)",
+      "formula": "neg(ts_std(月成交量, 756))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C52",
       "family": "五、流动性与换手",
       "family_file": "05-liquidity-turnover.md",
       "name": "换手率波动",
-      "formula": "neg(过去 36 个月换手率的标准差)",
+      "formula": "neg(ts_std(换手率, 756))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C53",
       "family": "五、流动性与换手",
       "family_file": "05-liquidity-turnover.md",
       "name": "换手率变异系数",
-      "formula": "neg(过去 36 个月换手率标准差 / 均值)",
+      "formula": "neg(ts_std(换手率, 756) / ts_mean(换手率, 756))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C54",
@@ -598,8 +600,8 @@
       "formula": "2 * (exp(α) - 1) / (1 + exp(α))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 exp；字段 α"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C55",
@@ -653,8 +655,8 @@
       "formula": "neg(个股在面板中首次出现以来的月数)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 个股在面板中首次出现以来的月数"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C60",
@@ -800,8 +802,8 @@
       "formula": "where(adv20 < volume, -1 * ts_rank(abs(delta(close, 7)), 60) * sign(delta(close, 7)), -1)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv20"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C73",
@@ -896,8 +898,8 @@
       "formula": "(-1 * rank(ts_rank(close, 10))) * rank(delta(delta(close, 1), 1)) * rank(ts_rank(volume / adv20, 5))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv20"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C81",
@@ -942,8 +944,8 @@
       "formula": "where(ts_mean(close, 8) + ts_std(close, 8) < ts_mean(close, 2), -1, where(ts_mean(close, 2) < ts_mean(close, 8) - ts_std(close, 8), 1, where(volume / adv20 >= 1, 1, -1)))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv20"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C85",
@@ -997,8 +999,8 @@
       "formula": "scale(ts_corr(adv20, low, 5) + ((high + low) / 2) - close)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 scale；字段 adv20"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C90",
@@ -1019,8 +1021,8 @@
       "formula": "rank(rank(rank(decay_linear(-1 * rank(rank(delta(close, 10))), 10)))) + rank(-1 * delta(close, 3)) + sign(scale(ts_corr(adv20, low, 12)))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 scale；字段 adv20；算子 decay_linear"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C92",
@@ -1100,8 +1102,8 @@
       "formula": "ts_rank(volume / adv20, 20) * ts_rank(-1 * delta(close, 7), 8)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv20"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C99",
@@ -1130,22 +1132,22 @@
       "family": "二、反转",
       "family_file": "02-reversal.md",
       "name": "WQ#46 价格路径曲率",
-      "formula": "where(s > 0.25, -1, where(s < 0, 1, -delta(close, 1)))",
+      "formula": "where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) > 0.25, -1, where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < 0, 1, -delta(close, 1)))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 s"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C102",
       "family": "二、反转",
       "family_file": "02-reversal.md",
       "name": "WQ#49 路径曲率·严阈值",
-      "formula": "where(s < -0.1, 1, -delta(close, 1))",
+      "formula": "where(((delay(close, 20) - delay(close, 10)) / 10 - (delay(close, 10) - close) / 10) < -0.1, 1, -delta(close, 1))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 s"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C103",
@@ -1176,7 +1178,7 @@
       "family": "十二、K线与日内形态",
       "family_file": "12-candlestick-intraday.md",
       "name": "WQ#54 日内力量比",
-      "formula": "(-1 * ((low - close) * open^5)) / ((low - high) * close^5)",
+      "formula": "(-1 * ((low - close) * open ** 5)) / ((low - high) * close ** 5)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
       "status": "runnable",
@@ -1201,8 +1203,8 @@
       "formula": "-1 * ((close - vw) / decay_linear(rank(ts_argmax(close, 30)), 2))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C108",
@@ -1212,43 +1214,43 @@
       "formula": "-(2 * scale(rank(((close - low) - (high - close)) / (high - low) * volume)) - scale(rank(ts_argmax(close, 10))))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 scale"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C109",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#61 典型价距低点 vs 量相关",
-      "formula": "(rank(vw - ts_min(vw, 16)) < rank(ts_corr(vw, adv180, 18))) ? 1 : 0",
+      "formula": "where(rank(vw - ts_min(vw, 16)) < rank(ts_corr(vw, adv180, 18)), 1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C110",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#65 开盘混合价 vs 开盘距低点",
-      "formula": "(rank(ts_corr(open * 0.008 + vw * 0.992, ts_sum(adv60, 9), 6)) < rank(open - ts_min(open, 14))) ? -1 : 0",
+      "formula": "where(rank(ts_corr(open * 0.008 + vw * 0.992, ts_sum(adv60, 9), 6)) < rank(open - ts_min(open, 14)), -1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C111",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#71 量价秩相关衰减",
-      "formula": "max(ts_rank(decay_linear(ts_corr(ts_rank(close, 3), ts_rank(adv180, 12), 18), 4), 16), ts_rank(decay_linear(rank((low + open) - 2 * vw)^2, 16), 4))",
+      "formula": "max(ts_rank(decay_linear(ts_corr(ts_rank(close, 3), ts_rank(adv180, 12), 18), 4), 16), ts_rank(decay_linear(rank((low + open) - 2 * vw) ** 2, 16), 4))",
       "needs_engine_fix": true,
       "engine_fix_tags": [
         "uses max"
       ],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 adv180；字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C112",
@@ -1258,30 +1260,30 @@
       "formula": "rank(decay_linear(ts_corr((high + low) / 2, adv40, 9), 10)) / rank(decay_linear(ts_corr(ts_rank(vw, 4), ts_rank(volume, 19), 7), 3))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 adv40；字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C113",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#74 收盘量相关 vs 混合价量秩相关",
-      "formula": "(rank(ts_corr(close, ts_sum(adv30, 37), 15)) < rank(ts_corr(rank(high * 0.026 + vw * 0.974), rank(volume), 11))) ? -1 : 0",
+      "formula": "where(rank(ts_corr(close, ts_sum(adv30, 37), 15)) < rank(ts_corr(rank(high * 0.026 + vw * 0.974), rank(volume), 11)), -1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C114",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#75 典型价量相关 vs 低价量相关",
-      "formula": "(rank(ts_corr(vw, volume, 4)) < rank(ts_corr(rank(low), rank(adv50), 12))) ? 1 : 0",
+      "formula": "where(rank(ts_corr(vw, volume, 4)) < rank(ts_corr(rank(low), rank(adv50), 12)), 1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C115",
@@ -1293,30 +1295,30 @@
       "engine_fix_tags": [
         "uses min"
       ],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 adv40；字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C116",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#78 低价混合量相关幂",
-      "formula": "rank(ts_corr(ts_sum(low * 0.352 + vw * 0.648, 20), ts_sum(adv40, 20), 7))^rank(ts_corr(rank(vw), rank(volume), 6))",
+      "formula": "rank(ts_corr(ts_sum(low * 0.352 + vw * 0.648, 20), ts_sum(adv40, 20), 7)) ** rank(ts_corr(rank(vw), rank(volume), 6))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv40；字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C117",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#81 典型价量相关乘积",
-      "formula": "(rank(log(product(rank(rank(ts_corr(vw, ts_sum(adv10, 50), 8))^4), 15))) < rank(ts_corr(rank(vw), rank(volume), 5))) ? -1 : 0",
+      "formula": "where(rank(log(ts_product(rank(rank(ts_corr(vw, ts_sum(adv10, 50), 8))) ** 4, 15))) < rank(ts_corr(rank(vw), rank(volume), 5)), -1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C118",
@@ -1326,8 +1328,8 @@
       "formula": "(rank(delay((high - low) / ts_mean(close, 5), 2)) * rank(rank(volume))) / (((high - low) / ts_mean(close, 5)) / (vw - close))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C119",
@@ -1337,30 +1339,30 @@
       "formula": "signed_power(ts_rank(vw - ts_max(vw, 15), 21), delta(close, 5))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 vw"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C120",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#85 混合收盘量相关幂",
-      "formula": "rank(ts_corr(high * 0.877 + close * 0.123, adv30, 10))^rank(ts_corr(ts_rank((high + low) / 2, 4), ts_rank(volume, 10), 7))",
+      "formula": "rank(ts_corr(high * 0.877 + close * 0.123, adv30, 10)) ** rank(ts_corr(ts_rank((high + low) / 2, 4), ts_rank(volume, 10), 7))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv30"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C121",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#86 收盘量相关 vs 典型价偏离",
-      "formula": "(ts_rank(ts_corr(close, ts_sum(adv20, 15), 6), 20) < rank((open + close) - (vw + open))) ? -1 : 0",
+      "formula": "where(ts_rank(ts_corr(close, ts_sum(adv20, 15), 6), 20) < rank((open + close) - (vw + open)), -1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C122",
@@ -1372,19 +1374,19 @@
       "engine_fix_tags": [
         "uses min"
       ],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 adv60"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C123",
       "family": "二、反转",
       "family_file": "02-reversal.md",
       "name": "WQ#90 距高点×行业量低相关",
-      "formula": "(rank(close - ts_max(close, 5))^ts_rank(ts_corr(IndNeutralize(adv40, subindustry), low, 5), 3)) * -1",
+      "formula": "(rank(close - ts_max(close, 5)) ** ts_rank(ts_corr(IndNeutralize(adv40), low, 5), 3)) * -1",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 IndNeutralize；字段 adv40；字段 subindustry"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C124",
@@ -1396,30 +1398,30 @@
       "engine_fix_tags": [
         "uses min"
       ],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 adv30"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C125",
       "family": "二、反转",
       "family_file": "02-reversal.md",
       "name": "WQ#94 典型价距低点幂",
-      "formula": "(rank(vw - ts_min(vw, 12))^ts_rank(ts_corr(ts_rank(vw, 20), ts_rank(adv60, 4), 18), 3)) * -1",
+      "formula": "(rank(vw - ts_min(vw, 12)) ** ts_rank(ts_corr(ts_rank(vw, 20), ts_rank(adv60, 4), 18), 3)) * -1",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 vw；字段 adv60"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C126",
       "family": "二、反转",
       "family_file": "02-reversal.md",
       "name": "WQ#95 开盘距低点 vs 中价量相关幂",
-      "formula": "(rank(open - ts_min(open, 12)) < ts_rank(rank(ts_corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 13))^5, 12)) ? 1 : 0",
+      "formula": "where(rank(open - ts_min(open, 12)) < ts_rank(rank(ts_corr(ts_sum((high + low) / 2, 19), ts_sum(adv40, 19), 13)) ** 5, 12), 1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C127",
@@ -1431,8 +1433,8 @@
       "engine_fix_tags": [
         "uses max"
       ],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 vw；字段 adv60"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C128",
@@ -1442,30 +1444,30 @@
       "formula": "rank(decay_linear(ts_corr(vw, ts_sum(adv5, 26), 5), 7)) - rank(decay_linear(ts_rank(ts_argmin(ts_corr(rank(open), rank(adv15), 21), 9), 7), 8))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 decay_linear；字段 vw；字段 adv5；字段 adv15"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C129",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#99 中价量和相关 vs 低价量相关",
-      "formula": "(rank(ts_corr(ts_sum((high + low) / 2, 20), ts_sum(adv60, 20), 9)) < rank(ts_corr(low, volume, 6))) ? -1 : 0",
+      "formula": "where(rank(ts_corr(ts_sum((high + low) / 2, 20), ts_sum(adv60, 20), 9)) < rank(ts_corr(low, volume, 6)), -1, 0)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C130",
       "family": "十、量价相关",
       "family_file": "10-price-volume-correlation.md",
       "name": "WQ#100 区间位置行业中性×量比",
-      "formula": "-(1.5 * scale(IndNeutralize(IndNeutralize(rank((((close - low) - (high - close)) / (high - low)) * volume), 子行业), 子行业)) - scale(IndNeutralize(ts_corr(close, rank(adv20), 5) - rank(ts_argmin(close, 30)), 子行业))) * (volume / adv20)",
+      "formula": "-(1.5 * scale(IndNeutralize(IndNeutralize(rank((((close - low) - (high - close)) / (high - low)) * volume)))) - scale(IndNeutralize(ts_corr(close, rank(adv20), 5) - rank(ts_argmin(close, 30))))) * (volume / adv20)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 adv20；算子 scale；算子 IndNeutralize；字段 子行业"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C131",
@@ -1659,8 +1661,8 @@
       "formula": "ts_slope(close, 20) / close",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 ts_slope"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C148",
@@ -1670,8 +1672,8 @@
       "formula": "power(ts_corr(close, 时间序号, 20), 2)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 时间序号"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C149",
@@ -1681,8 +1683,8 @@
       "formula": "(close - ts_fitted(close, 时间序号, 20)) / close",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 ts_fitted；字段 时间序号"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C150",
@@ -1963,8 +1965,8 @@
       "formula": "100 - 100 / (1 + ts_mean(上涨日涨幅, 14) / ts_mean(下跌日跌幅, 14))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 上涨日涨幅；字段 下跌日跌幅"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C174",
@@ -1974,8 +1976,8 @@
       "formula": "(EMA(close, 12) - EMA(close, 26)) - EMA(EMA(close, 12) - EMA(close, 26), 9)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 EMA"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C175",
@@ -1996,8 +1998,8 @@
       "formula": "((high + low + close) / 3 - ts_mean(典型价, 20)) / (0.015 * ts_mean(abs(典型价 - ts_mean(典型价, 20)), 20))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 典型价"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C177",
@@ -2007,8 +2009,8 @@
       "formula": "100 - 100 / (1 + ts_sum(典型价上涨日资金流, 14) / ts_sum(典型价下跌日资金流, 14))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 典型价上涨日资金流；字段 典型价下跌日资金流"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C178",
@@ -2018,8 +2020,8 @@
       "formula": "(OBV - delay(OBV, 20)) / ts_sum(volume, 20)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 OBV"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C179",
@@ -2042,8 +2044,8 @@
       "formula": "EMA(DX, 14)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 EMA；字段 DX"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C181",
@@ -2053,19 +2055,19 @@
       "formula": "(ts_sum(EMA(振幅, 9) / EMA(EMA(振幅, 9), 9), 25))",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 EMA；字段 振幅"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C182",
       "family": "十一、趋势与均线",
       "family_file": "11-trend.md",
       "name": "Aroon 振荡器",
-      "formula": "(25 - 距 25 日最高的天数) / 25 * 100 - (25 - 距 25 日最低的天数) / 25 * 100",
+      "formula": "(25 - ts_argmax(close, 25)) / 25 * 100 - (25 - ts_argmin(close, 25)) / 25 * 100",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "语法错误：invalid syntax. Perhaps you forgot a comma?"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C183",
@@ -2119,19 +2121,19 @@
       "formula": "high - EMA(close, 13)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 EMA"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C188",
       "family": "十三、摆动与超买超卖",
       "family_file": "13-oscillators.md",
       "name": "终极振荡器",
-      "formula": "100 * (4 * A7 + 2 * A14 + A28) / 7",
+      "formula": "100 * (4 * (ts_sum(买压, 7) / ts_sum(真实波幅, 7)) + 2 * (ts_sum(买压, 14) / ts_sum(真实波幅, 14)) + (ts_sum(买压, 28) / ts_sum(真实波幅, 28))) / 7",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 A28；字段 A7；字段 A14"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C189",
@@ -2141,8 +2143,8 @@
       "formula": "(ts_sum(上涨幅, 14) - ts_sum(下跌幅, 14)) / (ts_sum(上涨幅, 14) + ts_sum(下跌幅, 14)) * 100",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 上涨幅；字段 下跌幅"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C190",
@@ -2152,8 +2154,8 @@
       "formula": "EMA(EMA(EMA(close, 15), 15), 15) / delay(EMA(EMA(EMA(close, 15), 15), 15), 1) - 1",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "算子 EMA"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C191",
@@ -2163,8 +2165,8 @@
       "formula": "ts_sum(high - delay(low, 1), 14) / ts_sum(真实波幅, 14) - ts_sum(delay(high, 1) - low, 14) / ts_sum(真实波幅, 14)",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 真实波幅"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C192",
@@ -2258,8 +2260,8 @@
       "formula": "(已实现方差 - 双幂变差) / 已实现方差",
       "needs_engine_fix": false,
       "engine_fix_tags": [],
-      "status": "excluded",
-      "reason": "字段 已实现方差；字段 双幂变差"
+      "status": "runnable",
+      "reason": ""
     },
     {
       "id": "C200",

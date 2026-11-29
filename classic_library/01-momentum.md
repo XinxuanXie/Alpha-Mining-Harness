@@ -12,10 +12,10 @@
 - **C19 6 月动量**：`delay(close, 21) / delay(close, 147) - 1`，形成期 6 个月、跳过最近 1 个月经济意义：反应不足使信息逐步进入价格，形成中期动量溢价。
 - **C20 9 月动量**：`delay(close, 21) / delay(close, 210) - 1`，形成期 9 个月、跳过最近 1 个月经济意义：投资者反应不足使价格调整滞后，中期趋势得以延续。
 - **C21 中期动量（后半段）**：`delay(close, 147) / delay(close, 252) - 1`，只取形成期后半段 t-12 至 t-6 个月经济意义：动量利润主要由远端形成期信息驱动，近端收益的预测含量较低。
-- **C22 趋势因子**：`mean over 窗口对 (s, l) of sign(ts_mean(close, s) / ts_mean(close, l) - 1) * (close / delay(close, l) - 1)`，多组长短均线比的趋势信号合成经济意义：多时间尺度趋势信号共同捕捉信息的渐进扩散，合成信号预测力更强。
+- **C22 趋势因子**：`(sign(ts_mean(close, 5) / ts_mean(close, 20) - 1) * (close / delay(close, 20) - 1) + sign(ts_mean(close, 10) / ts_mean(close, 60) - 1) * (close / delay(close, 60) - 1) + sign(ts_mean(close, 20) / ts_mean(close, 120) - 1) * (close / delay(close, 120) - 1)) / 3`（窗口对取 (5,20)、(10,60)、(20,120)，三组等权平均；原文只写“多组”未给具体窗口对），多组长短均线比的趋势信号合成经济意义：多时间尺度趋势信号共同捕捉信息的渐进扩散，合成信号预测力更强。
 - **C23 高量动量**：`(delay(close, 21) / delay(close, 147) - 1) * gt(rank(ts_mean(volume * close / mktcap, 60)), 0.67)`，6 月动量只在换手率最高组内赋值经济意义：换手率标识动量所处生命周期阶段，不同阶段动量延续与反转的时点不同。
 - **C24 动量×长期反转组合**：`gt(rank(delay(close, 21) / delay(close, 147) - 1), 0.8) * gt(rank(-(close / delay(close, 756) - 1)), 0.8) - gt(rank(-(delay(close, 21) / delay(close, 147) - 1)), 0.8) * gt(rank(close / delay(close, 756) - 1), 0.8)`，短期赢家且长期输家记 1、反之记 -1经济意义：中期趋势延续与长期均值回归在不同期限并存，交集股票的定价偏差最大。
-- **C25 年轻股动量**：`where(上市月数处于截面最短五分位, delay(close, 21) / delay(close, 147) - 1, 缺失)`，6 月动量只在上市时长最短五分位内取值，上市月数为个股在面板中首次出现以来的月数（程序自算）经济意义：年轻公司信息不确定性更高，投资者反应不足更严重，动量效应更强。
+- **C25 年轻股动量**：`where(rank(个股在面板中首次出现以来的月数) < 0.2, delay(close, 21) / delay(close, 147) - 1, nan)`，6 月动量只在上市时长最短五分位内取值，上市月数为个股在面板中首次出现以来的月数（程序自算）经济意义：年轻公司信息不确定性更高，投资者反应不足更严重，动量效应更强。
 - **C73 WQ#8 开盘收益乘积动量**：`-1 * rank((ts_sum(open, 5) * ts_sum(returns, 5)) - delay(ts_sum(open, 5) * ts_sum(returns, 5), 10))`经济意义：开盘价与短期收益乘积的变动取负，捕捉短期量价冲击后的反转。
 - **C103 WQ#52 低点抬升×长动量×量秩**：`((-1 * ts_min(low, 5)) + delay(ts_min(low, 5), 5)) * rank((ts_sum(returns, 240) - ts_sum(returns, 20)) / 220) * ts_rank(volume, 5)`经济意义：最低价持续抬升且长期动量与量能配合时，趋势确认度高，预期延续。
 - **C144 变化率 ROC**：`delay(close, 20) / close`，20 日前价格与现价之比（Qlib 原定义）经济意义：近 20 日收益的反向度量，跌幅越大取值越高，捕捉超卖后均值回归。
