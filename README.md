@@ -96,5 +96,5 @@ Manual fallback: clone the repo, run `pip install -r requirements.txt`, do step 
 - 日常研究只跑 IS 段（`python tools/backtest/backtest.py --segment is --formula "..."`）。
 - OOS 段须经人确认后才跑（`--segment oos`）。
 - holdout 段封存：未经研究者明确指令不运行；入口强制要求 `--allow-holdout` 并写明原因（`--holdout-reason`），原因与日期写进登记。
-- 判定参考线：20 日 IC ≥ 0.02、ICIR ≥ 0.2。
+- 判定参考线：60 日 IC ≥ 0.028、ICIR ≥ 0.2。
 - 回测结果登记在 `research/registry.jsonl`（`research/experiment_registry.md` 为生成视图）；回测结果不回流给生成 agent，IS 结果进共享记忆的已证伪机制区。

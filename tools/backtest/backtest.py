@@ -4,7 +4,7 @@
   python tools/backtest/backtest.py --segment is --batch formulas.txt
   python tools/backtest/backtest.py --segment is --formula "..." --hypothesis H006 --version v1
   python tools/backtest/backtest.py --segment holdout --formula "..." --allow-holdout --holdout-reason "OOS 通过，研究者授权"
-成绩单只算不判：过不过门由调用方看数字决定。门槛不变：20 日 IC >= 0.02 且 ICIR >= 0.2。
+成绩单只算不判：过不过门由调用方看数字决定。门槛：60 日 IC >= 0.028 且 ICIR >= 0.2（60 日零分布同一分位重定）。
 holdout 段封存：不加 --allow-holdout 并写原因，直接拒绝；原因与日期写进登记。
 """
 
@@ -38,12 +38,12 @@ REGISTRY_PATH = os.path.join(ROOT, "research", "registry.jsonl")
 # ============================================================
 SEGMENTS = {
     # 段名：(加载止日，统计起日，统计止日，段中文名)
-    # OOS 加载须越过段尾：标签要用到段尾之后 21 天的价格
+    # OOS 加载须越过段尾：标签要用到段尾之后 61 天的价格
     "is": ("2016-12-31", "2010-01-01", "2016-12-31", "IS 段"),
     "oos": ("2020-04-30", "2017-01-01", "2019-12-31", "OOS 段"),
     "holdout": ("2026-09-30", "2020-01-01", "2026-09-30", "holdout 段"),
 }
-JUDGE_H = 20  # 判定期限（日）
+JUDGE_H = 60  # 判定期限（日）：季度持有；20 日 IC 仍在“各持有期IC”里报告
 COST_BPS = 10  # 单边成本（bps），与 V2.1 的 10bps 一致
 ENTRY_NOTE = "标签 close(t+1+h)/close(t+1)-1：t+1 日收盘入场（非次日开盘）"
 
@@ -83,8 +83,8 @@ def _t_of(series):
         return None
     return float(series.mean() / (sd / np.sqrt(len(series))))
 
-def _newey_west_t(series, lag=20):
-    """日 IC 序列的 Newey-West t 值（Bartlett 核，滞后阶数 = 判定期限 20 日）。"""
+def _newey_west_t(series, lag=60):
+    """日 IC 序列的 Newey-West t 值（Bartlett 核，滞后阶数 = 判定期限 60 日）。"""
     x = np.asarray(series.dropna(), dtype=float)
     t = len(x)
     if t < 2:
@@ -113,7 +113,7 @@ def _yearly_ic(series):
     return out
 
 def compute_metrics(factor, wide):
-    """算 IC 均值、ICIR、t 值、各持有期 IC 与覆盖率（判定期限 20 日），返回字典；算不出的记 None。"""
+    """算 IC 均值、ICIR、t 值、各持有期 IC 与覆盖率（判定期限 60 日），返回字典；算不出的记 None。"""
     close = wide["close"]
     label = _label(close, JUDGE_H)
     daily = _ic_series(factor, label)
@@ -194,7 +194,7 @@ def sector_neutral_ic_series(factor, wide):
     return _ic_series(dm, label)
 
 def quick_stats(factor, wide, cost_bps=COST_BPS):
-    """轻量统计（基线对照与零分布用）：只算 20 日 IC、多空价差、换手、成本后收益。"""
+    """轻量统计（基线对照与零分布用）：只算 60 日 IC、多空价差、换手、成本后收益。"""
     daily = daily_ic_series(factor, wide)
     qdf = quintile_daily(factor, wide)
     spread = float((qdf["Q5"] - qdf["Q1"]).mean())
@@ -257,7 +257,7 @@ def scorecard_text(sc):
     def r(x, n=4):
         return None if x is None else round(x, n)
     lines = [
-        f"20日IC {r(sc['IC均值'])}",
+        f"60日IC {r(sc['IC均值'])}",
         f"ICIR {r(sc['ICIR'], 3)}",
         f"t值 {r(sc['t值'], 2)}",
         f"Newey-West t {r(sc.get('Newey-West t'), 2)}",
@@ -510,7 +510,7 @@ def main():
     ap.add_argument("--hypothesis", default=None, help="对子编号，如 H006；不给则不关联池子（登记里编号为空）")
     ap.add_argument("--version", default=None, help="版本号，如 v1；不给则登记里版本为空")
     ap.add_argument("--direction", default=None, help="方向说明，写进登记；可空")
-    ap.add_argument("--holding-period", default="20日", help="持有期，默认 20日")
+    ap.add_argument("--holding-period", default="60日", help="持有期，默认 60日")
     ap.add_argument("--params", default=None, help="参数说明，写进登记；可空")
     ap.add_argument("--oos-rule", default=None, help="预定 OOS 规则，写进登记；可空")
     ap.add_argument("--status", default=None, help="状态说明，写进登记；可空")

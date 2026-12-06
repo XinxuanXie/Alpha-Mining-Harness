@@ -109,7 +109,7 @@ def main():
     sharpe = float(ls.mean() / ls.std() * math.sqrt(252)) if ls.std() else None
     mdd = float((curve / curve.cummax() - 1).min())
 
-    # 分年表：与成绩单同一口径（20 日 IC 与 20 日多空价差）
+    # 分年表：与成绩单同一口径（60 日 IC 与 60 日多空价差）
     ic = daily_ic_series(fac, wide)
     qd = quintile_daily(fac, wide)
     spread = qd["Q5"] - qd["Q1"]
@@ -146,10 +146,10 @@ td:first-child, th:first-child {{ text-align: left; }}
 <div><code>{html.escape(a.formula)}</code></div>
 <div class="meta">{seg_name}（{seg_start} 至 {seg_end}）· {len(ic)} 个交易日 · 生成于 {datetime.now():%Y-%m-%d %H:%M}</div>
 <div class="chips">
-<div class="chip">20日IC<b>{fmt(sc['IC均值'])}</b></div>
+<div class="chip">60日IC<b>{fmt(sc['IC均值'])}</b></div>
 <div class="chip">ICIR<b>{fmt(sc['ICIR'], 3)}</b></div>
 <div class="chip">t值<b>{fmt(sc['t值'], 2)}</b></div>
-<div class="chip">多空价差（20日）<b>{fmt(sc['多空价差'] * 100, 2)}%</b></div>
+<div class="chip">多空价差（60日）<b>{fmt(sc['多空价差'] * 100, 2)}%</b></div>
 </div>
 
 <h2>多空组合累计收益</h2>

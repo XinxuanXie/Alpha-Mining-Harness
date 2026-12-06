@@ -5,7 +5,7 @@
   python tools/backtest/factor_corr.py --formula "<公式>" --against C10 [--segment is]
   python tools/backtest/factor_corr.py --formula "<公式>" --against-all [--segment is] [--top 5]
 判定：日秩相关均值 |mean| >= 0.90 判 likely duplicate（与初筛去重阈值 |rank corr| >= 0.90 一致），
-否则 distinct；同时报告两因子各自 20 日 IC 序列的相关系数（IC 是否同向波动）。
+否则 distinct；同时报告两因子各自 60 日 IC 序列的相关系数（IC 是否同向波动）。
 三种模式须且只能选一种；--against-all 全库比对较慢（约数分钟），逐条试算、失败跳过并计数。
 """
 
@@ -69,7 +69,7 @@ def summarize_corr(series):
 
 
 def ic_series_corr(fac_a, fac_b, wide):
-    """两因子各自 20 日 IC 序列的 Pearson 相关系数；共同有效天数不足返回 (None, 天数)。"""
+    """两因子各自 60 日 IC 序列的 Pearson 相关系数；共同有效天数不足返回 (None, 天数)。"""
     ic_a = bt.daily_ic_series(fac_a, wide)
     ic_b = bt.daily_ic_series(fac_b, wide)
     both = pd.DataFrame({"a": ic_a, "b": ic_b}).dropna()
@@ -95,9 +95,9 @@ def print_pair(name_a, name_b, fac_a, fac_b, wide, seg_name, seg_start, seg_end)
     print(f"|corr| >= 0.90 天数占比：{s['frac_ge_090']:.3f}")
     print(f"判定：{s['verdict']}（均值 |corr| {abs(s['mean']):.4f} {'≥' if abs(s['mean']) >= DUP_THRESHOLD else '<'} 0.90）")
     if ic_corr is None:
-        print(f"20 日 IC 序列相关系数：不足（共同有效天数 {ic_n} < {MIN_IC_DAYS}）")
+        print(f"60 日 IC 序列相关系数：不足（共同有效天数 {ic_n} < {MIN_IC_DAYS}）")
     else:
-        print(f"20 日 IC 序列相关系数：{ic_corr:.4f}（共同有效天数 {ic_n}）")
+        print(f"60 日 IC 序列相关系数：{ic_corr:.4f}（共同有效天数 {ic_n}）")
     return s
 
 

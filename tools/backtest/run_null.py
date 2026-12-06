@@ -1,5 +1,5 @@
 """零分布批量跑：一次加载宽表，对 classic_library/formulas.json 里白名单通过的条目逐条试算，
-输出 benchmarks/is_null.json（每条 20 日 IC/ICIR、分布分位数、可跑条数、试算失败清单）。
+输出 benchmarks/is_null.json（每条 60 日 IC/ICIR、分布分位数、可跑条数、试算失败清单）。
 用法：python tools/backtest/run_null.py [--segment is] [--out benchmarks/is_null.json]
 只跑 IS 段（零分布是 IS 口径的参照系）；试算失败的条目不硬凑，记进 excluded 栏。
 """
@@ -84,7 +84,7 @@ def main():
     print(f"白名单通过 {len(items) + len(failed)} 条：试算成功 {len(items)} 条，失败 {len(failed)} 条；"
           f"库内排除 {len(excluded)} 条")
     if quantiles:
-        print("20 日 IC 分布：中位 {:.4f}，75% {:.4f}，90% {:.4f}，最大 {:.4f}".format(
+        print("60 日 IC 分布：中位 {:.4f}，75% {:.4f}，90% {:.4f}，最大 {:.4f}".format(
             quantiles["median"], quantiles["p75"], quantiles["p90"], quantiles["max"]))
     for it in failed:
         print(f"试算失败 {it['id']}：{it['error']}")

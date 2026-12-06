@@ -26,7 +26,7 @@ SEG_LABEL = {
     "holdout": "holdout（2020–2026）",
 }
 
-BAR_IC = 0.02
+BAR_IC = 0.028
 BAR_ICIR = 0.2
 
 
@@ -60,8 +60,8 @@ def verdict(sc):
     if ic is None or icir is None:
         return "成绩单不完整，无法判定"
     if ic >= BAR_IC and icir >= BAR_ICIR:
-        return "达到参考线（20日IC ≥ 0.02 且 ICIR ≥ 0.2）"
-    return "未达参考线（20日IC ≥ 0.02 且 ICIR ≥ 0.2）"
+        return "达到参考线（60日IC ≥ 0.028 且 ICIR ≥ 0.2）"
+    return "未达参考线（60日IC ≥ 0.028 且 ICIR ≥ 0.2）"
 
 
 def baseline_line(comp):
@@ -105,7 +105,7 @@ def build_block(rec):
         begin,
         "- 回测成绩单（`tools/backtest/pool_sync.py` 生成，请勿手工改）：",
         f"  - 版本 {ver} · 数据段 {seg_label} · 登记时间 {created}",
-        f"  - 20日IC {_r(sc.get('IC均值'))} · ICIR {_r(sc.get('ICIR'), 3)} · "
+        f"  - 60日IC {_r(sc.get('IC均值'))} · ICIR {_r(sc.get('ICIR'), 3)} · "
         f"Newey-West t {_r(sc.get('Newey-West t'), 2)} · "
         f"行业中性IC {_r(sc.get('行业中性IC'))} · "
         f"覆盖率 {_r(sc.get('覆盖率'), 3)} · 有效天数 {sc.get('有效天数') if sc.get('有效天数') is not None else '—'}",
