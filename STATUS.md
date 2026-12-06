@@ -24,5 +24,5 @@
 ## 文件位置
 
 - 本目录为仓库工作副本。数据 data/ 为指向 ~/workspace/professor-data/processed/ 的符号链接。
-- 运行实验区：~/workspace/classic-screen-20261128/（population.json、loop.py 及各轮次脚本与结果）。
+- 运行实验区：~/workspace/classic-screen-20261128/（population.json、loop.py、gen_context.py、材料包等运行文件）。
 - 仓库：github.com/sun97956/Alpha-Mining-Harness，分支 main。
