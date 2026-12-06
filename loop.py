@@ -19,7 +19,7 @@ LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
 CORR_LINE = 0.95      # 与池内因子相关性 ≥ 此值判重复
 POP_CAP = 60          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
-OP_CAP = 24           # 候选公式总算子数上限
+OP_CAP = 12           # 候选公式总算子数上限
 
 
 def log(msg):
