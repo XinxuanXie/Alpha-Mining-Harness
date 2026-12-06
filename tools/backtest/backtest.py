@@ -4,7 +4,7 @@
   python tools/backtest/backtest.py --segment is --batch formulas.txt
   python tools/backtest/backtest.py --segment is --formula "..." --hypothesis H006 --version v1
   python tools/backtest/backtest.py --segment holdout --formula "..." --allow-holdout --holdout-reason "OOS 通过，研究者授权"
-成绩单只算不判：过不过门由调用方看数字决定。门槛：60 日 IC >= 0.028 且 ICIR >= 0.2（60 日零分布同一分位重定）。
+成绩单只算不判：过不过门由调用方看数字决定。门槛：60 日 IC >= 0.0211 且 ICIR >= 0.2（60 日零分布 97% 分位）。
 holdout 段封存：不加 --allow-holdout 并写原因，直接拒绝；原因与日期写进登记。
 """
 

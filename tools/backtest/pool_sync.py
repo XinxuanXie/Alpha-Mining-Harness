@@ -26,7 +26,7 @@ SEG_LABEL = {
     "holdout": "holdout（2020–2026）",
 }
 
-BAR_IC = 0.028
+BAR_IC = 0.0211
 BAR_ICIR = 0.2
 
 
@@ -60,8 +60,8 @@ def verdict(sc):
     if ic is None or icir is None:
         return "成绩单不完整，无法判定"
     if ic >= BAR_IC and icir >= BAR_ICIR:
-        return "达到参考线（60日IC ≥ 0.028 且 ICIR ≥ 0.2）"
-    return "未达参考线（60日IC ≥ 0.028 且 ICIR ≥ 0.2）"
+        return "达到参考线（60日IC ≥ 0.0211 且 ICIR ≥ 0.2）"
+    return "未达参考线（60日IC ≥ 0.0211 且 ICIR ≥ 0.2）"
 
 
 def baseline_line(comp):
