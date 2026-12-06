@@ -77,7 +77,7 @@ def fake_generate(by_classic):
 
 
 # ============================================================
-# 真生成器候选：从 JSON 文件读（字段：亲本种群编号、方法、公式、预期符号、依据）
+# 真生成器候选：从 JSON 文件读（字段：亲本种群编号、方法、公式、预期符号、机制假设）
 # ============================================================
 def load_candidates(path):
     with open(path, encoding="utf-8") as f:
@@ -121,7 +121,7 @@ def main():
         parents_c = [by_pid[p]["经典编号"] for p in parents]
         row = {"轮次": round_no, "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
                "方法": method, "公式": formula, "预期符号": cand.get("预期符号"),
-               "依据": cand.get("依据"), "判定": None, "原因": None}
+               "机制假设": cand.get("机制假设", cand.get("依据")), "判定": None, "原因": None}
 
         # 护栏一：白名单
         ok, bad = engine.check_whitelist(formula)

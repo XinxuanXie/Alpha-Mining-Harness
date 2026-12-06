@@ -65,6 +65,7 @@ description: 本项目的工作说明书，agent 运行前必读：说明单轮�
 ## 文件地图
 
 - `loop.py`：编排器，护栏、回测、选择、写回与记账；输入为审核通过的候选文件。
+- `.opencode/agent/factor-worker.md` / `factor-reviewer.md`：子 agent 与审核 agent 的定义（角色与权限）。
 - `gen_context.py`：材料包组装，主 agent 读包后分配。
 - `population.json` / `ledger.jsonl`：种群状态与试验账本，编排器写回，agent 只读。
 - `pool.json` / `build_population.py`：经典底池与初始种群构建记录。
