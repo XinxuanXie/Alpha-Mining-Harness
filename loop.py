@@ -1,5 +1,5 @@
-# 种群进化编排器（骨架版）：管一轮的完整流程——组装材料 → 生成 → 护栏 → 回测 → 选择 → 写回种群 → 记账
-# 本版生成器是假的：用程序按 14 方法的模板机械套亲本，目的是先把整轮流程跑通
+# 种群进化编排器：读审核通过的候选文件，护栏 → 回测 → 选择 → 写回种群 → 记账
+# 生成由子 agent 完成（见 SKILL.md），本文件不生成候选；必须带 --candidates 运行
 # 运行顺序就是文件从上到下的顺序
 import ast, gc, json, os, sys, time
 
@@ -35,49 +35,7 @@ def load_population():
 
 
 # ============================================================
-# 假生成器：按模板套方法，产出本轮 12 条候选
-# 每个模板对应 14 方法里的一个动作；窗口变异用语法树改第一个窗口数
-# ============================================================
-def mutate_window(formula):
-    tree = ast.parse(formula, mode="eval")
-    for node in ast.walk(tree):
-        if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                and node.func.id in engine.WINDOW_OPS and node.args
-                and isinstance(node.args[-1], ast.Constant)
-                and isinstance(node.args[-1].value, int)):
-            w = node.args[-1].value
-            node.args[-1].value = w * 2 if w <= 60 else w // 2
-            return ast.unparse(tree)
-    return None
-
-
-def fake_generate(by_classic):
-    F = {cid: e["公式"] for cid, e in by_classic.items()}
-    cands = [
-        (["C87"], "3 施加平滑", f"ts_mean({F['C87']}, 20)"),
-        (["C87"], "5 中性化处理（行业）", f"{F['C87']} - sector_mean({F['C87']})"),
-        (["C47"], "14 正交处理（对个股波动）", f"resid({F['C47']}, ivol20)"),
-        (["C11"], "8 条件化处理（流动性门槛）", f"zscore({F['C11']}) * gt(rank(ts_mean(close * volume, 20)), 0.2)"),
-        (["C110"], "1 调整窗口长度", mutate_window(F["C110"])),
-        (["C81"], "1 调整窗口长度", mutate_window(F["C81"])),
-        (["C15", "C64"], "11 加权合成", f"rank({F['C15']}) + rank({F['C64']})"),
-        (["C109", "C110"], "11 加权合成", f"rank({F['C109']}) + rank({F['C110']})"),
-        (["C87", "C47"], "12 乘积合成", f"rank({F['C87']}) * rank({F['C47']})"),
-        (["C109", "C47"], "13 条件合成", f"zscore({F['C109']}) * gt(rank({F['C47']}), 0.5)"),
-        (["C183"], "7 反转符号", f"neg({F['C183']})"),
-        (["C151"], "6 截尾处理", f"winsorize({F['C151']})"),
-    ]
-    out = []
-    for parents_c, method, formula in cands:
-        if not formula:
-            continue
-        out.append({"亲本": [by_classic[c]["种群编号"] for c in parents_c],
-                    "方法": method, "公式": formula, "预期符号": None, "依据": "骨架模板"})
-    return out
-
-
-# ============================================================
-# 真生成器候选：从 JSON 文件读（字段：亲本种群编号、方法、公式、预期符号、机制假设）
+# 审核通过的候选：从 JSON 文件读（字段：亲本种群编号、方法、公式、预期符号、机制假设）
 # ============================================================
 def load_candidates(path):
     with open(path, encoding="utf-8") as f:
@@ -88,9 +46,11 @@ def load_candidates(path):
 # 主流程：一轮从头走到尾
 # ============================================================
 def main():
+    if len(sys.argv) < 3 or sys.argv[1] != "--candidates":
+        print("用法：python loop.py --candidates <候选文件>")
+        sys.exit(2)
     pop, active = load_population()
     round_no = 1 + max(e["代数"] for e in pop["因子"])
-    by_classic = {e["经典编号"]: e for e in active if e["经典编号"]}
     by_pid = {e["种群编号"]: e for e in pop["因子"]}
     log(f"第 {round_no} 轮开始：在池 {len(active)} 条")
 
@@ -103,12 +63,8 @@ def main():
     wide = engine.load_wide()
     log(f"wide 加载完成 {wide['close'].shape}")
 
-    if len(sys.argv) > 2 and sys.argv[1] == "--candidates":
-        cands = load_candidates(sys.argv[2])
-        log(f"读入真生成器候选 {len(cands)} 条")
-    else:
-        cands = fake_generate(by_classic)
-        log(f"生成候选 {len(cands)} 条")
+    cands = load_candidates(sys.argv[2])
+    log(f"读入候选 {len(cands)} 条")
     ledger = []
     admitted = []   # 本轮新入池条目
     seq = 0
