@@ -29,13 +29,15 @@ def main():
     lines = []
     lines.append(f"# 第 {round_no} 轮生成材料包\n")
     lines.append("## 任务\n")
-    lines.append("产出 30 条候选因子。一半利用：改进当前最强的亲本；一半探索：中等亲本、跨家族组合、未试过的方法。")
-    lines.append("每条候选给出：亲本种群编号（1 或 2 个）、方法编号、完整公式、预期符号、一句机制依据。\n")
+    lines.append("主 agent 读本包：挑本轮要改的因子，一个因子分给一个子 agent；每个子 agent 只改自己的因子，方法自选，产出一份候选。配额上一半利用当前最强的亲本，一半探索其余亲本与组合。")
+    lines.append("每份候选给出：亲本种群编号（1 或 2 个，第一个为分到的因子）、方法编号与名称、完整公式、预期符号、一句机制假设（这次修改为什么应该有效）。\n")
     lines.append("## 在池因子（按 IC 降序）\n")
     lines.append("编号 | IC | ICIR | 池内最高相关 | 经济意义 | 公式")
     for e in active:
         s = e["成绩单_IS"]
-        lines.append(f"{e['种群编号']} | {s['IC均值']:+.4f} | {s['ICIR']:+.3f} | {e['池内最高相关']:.2f} | {e.get('经济意义','')} | {e['公式']}")
+        corr = e.get("池内最高相关")
+        corr_s = f"{corr:.2f}" if corr is not None else ""
+        lines.append(f"{e['种群编号']} | {s['IC均值']:+.4f} | {s['ICIR']:+.3f} | {corr_s} | {e.get('经济意义','')} | {e['公式']}")
     lines.append("\n## 方法清单（14 个动作）\n")
     lines.append(METHODS)
     lines.append("\n## 约束\n")

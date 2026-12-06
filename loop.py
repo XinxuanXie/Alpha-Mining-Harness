@@ -7,7 +7,6 @@ RUN = os.path.dirname(os.path.abspath(__file__))
 BASE = RUN  # 仓库根目录：数据、pool.json 都在本目录下
 sys.path.insert(0, RUN)
 
-import numpy as np
 import engine_ext as engine
 import bt_ext as bt
 
@@ -16,7 +15,6 @@ import bt_ext as bt
 # ============================================================
 POP_PATH = os.path.join(RUN, "population.json")
 LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
-CORR_LINE = 0.95      # 与池内因子相关性 ≥ 此值判重复
 POP_CAP = 60          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 12           # 候选公式总算子数上限
@@ -87,17 +85,6 @@ def load_candidates(path):
 
 
 # ============================================================
-# 相关性：两条因子的数值相关（全样本展平后算）
-# ============================================================
-def flat_corr(a, b):
-    x, y = a.to_numpy(dtype=float).ravel(), b.to_numpy(dtype=float).ravel()
-    m = np.isfinite(x) & np.isfinite(y)
-    if m.sum() < 100:
-        return 0.0
-    return float(np.corrcoef(x[m], y[m])[0, 1])
-
-
-# ============================================================
 # 主流程：一轮从头走到尾
 # ============================================================
 def main():
@@ -116,13 +103,6 @@ def main():
     wide = engine.load_wide()
     log(f"wide 加载完成 {wide['close'].shape}")
 
-    # 在池因子的数值先算好，选择时查重用
-    pool_frames = {}
-    for e in active:
-        f = engine.eval_formula(e["公式"], wide)
-        pool_frames[e["种群编号"]] = f[(f.index >= bt.SEG_START) & (f.index <= bt.SEG_END)]
-    log("在池因子数值算完")
-
     if len(sys.argv) > 2 and sys.argv[1] == "--candidates":
         cands = load_candidates(sys.argv[2])
         log(f"读入真生成器候选 {len(cands)} 条")
@@ -131,7 +111,6 @@ def main():
         log(f"生成候选 {len(cands)} 条")
     ledger = []
     admitted = []   # 本轮新入池条目
-    admitted_frames = {}   # 本轮已入池者的因子数值，查重用
     seq = 0
 
     for cand in cands:
@@ -183,25 +162,12 @@ def main():
         if not (ic > bar["IC均值"] and icir >= bar["ICIR"]):
             row["判定"], row["原因"] = "淘汰", f"未优于亲本（亲本 IC {bar['IC均值']:.4f} / ICIR {bar['ICIR']:.3f}）"
             ledger.append(row); log(f"{cid} 淘汰：IC {ic:.4f} 未优于亲本 {bar['IC均值']:.4f}"); continue
-        # 选择：再过相关关（不查亲本本身，改法本来就和亲本像；查其余在池因子与本轮已入池者）
-        refs = {pid: fr for pid, fr in pool_frames.items() if pid not in parents}
-        refs.update(admitted_frames)
-        worst, worst_pid = 0.0, None
-        for pid, fr in refs.items():
-            c = abs(flat_corr(fac, fr))
-            if c > worst:
-                worst, worst_pid = c, pid
-        if worst >= CORR_LINE:
-            row["判定"], row["原因"] = "淘汰", f"与 {worst_pid} 重复（相关 {worst:.2f}）"
-            ledger.append(row); log(f"{cid} 淘汰：与 {worst_pid} 相关 {worst:.2f}"); continue
-
         # 入池
         entry = {"种群编号": cid, "经典编号": None, "家族": "生成",
                  "公式": formula, "亲本": parents, "方法": method,
                  "代数": round_no, "成绩单_IS": card, "状态": "在池",
-                 "池内最高相关": round(worst, 3)}
+                 "池内最高相关": None}
         admitted.append(entry)
-        admitted_frames[cid] = fac
         row["判定"] = "入池"
         ledger.append(row)
         log(f"{cid} 入池：IC {ic:.4f} ICIR {icir:.3f}（亲本 {bar['IC均值']:.4f}）")
