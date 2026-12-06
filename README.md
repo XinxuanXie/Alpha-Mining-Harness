@@ -57,7 +57,6 @@
 | `bt_ext.py` | 回测成绩单计算（15 项） |
 | `conversions.py` | 经典库 62 条的机械转写稿（第二批入池来源） |
 | `classic_library.md` + `classic_library/` | 经典因子库：200 条，13 个家族 |
-| `docs/factor-mining-experience.md` | 因子挖掘经验：研究者产生因子的方法手艺，共 11 条 |
 | `research/evolution/` | 每轮材料包存档 |
 | `tools/backtest/` | 分段回测脚本（样本内 / 样本外 / 留出段），只算不判 |
 | `tools/search/` | 文献检索脚本（OpenAlex、CORE、arXiv） |
