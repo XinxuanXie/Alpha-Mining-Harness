@@ -47,7 +47,9 @@ def main():
     lines.append("- 禁止按价格水平直接排序的构造（裸 log(close)、裸 close 参与排序）")
     lines.append("- 公式总算子数不超过 12")
     lines.append("- 每条候选只用一个主要方法；双亲本候选的方法限 11/12/13/14")
-    out = os.path.join(RUN, f"context_round{round_no}.md")
+    out_dir = os.path.join(RUN, "research", "evolution")
+    os.makedirs(out_dir, exist_ok=True)
+    out = os.path.join(out_dir, f"context_round{round_no}.md")
     with open(out, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
     print(f"已写 {out}：在池 {len(active)} 条，目标轮次 {round_no}")
