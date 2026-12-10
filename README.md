@@ -52,16 +52,15 @@
 | `ledger.jsonl` | 试验账本：每条候选一行判定记录，每轮一行汇总 |
 | `pool.json` | 经典因子底池：158 条附样本内成绩单 |
 | `build_population.py` | 初始种群构建：底池按 \|IC\| 取前 70，相关性 0.95 去重定格 50 |
-| `engine.py` / `engine_ext.py` | 因子计算引擎；ext 为扩展版，补转写批所需算子 |
+| `engine_ext.py` | 因子计算引擎（扩展版，41 个算子） |
 | `bt_ext.py` | 回测成绩单计算（15 项） |
 | `conversions.py` | 经典库 62 条的机械转写稿（第二批入池来源） |
 | `classic_library.md` + `classic_library/` | 经典因子库：200 条，13 个家族 |
 | `research/evolution/` | 每轮材料包与候选清单存档 |
 | `tools/backtest/` | 分段回测脚本（样本内 / 样本外 / 留出段），只算不判 |
-| `tools/search/` | 文献检索脚本（OpenAlex、CORE、arXiv） |
 
 ## 当前状态
 
 - 底池 158 条附成绩单；初始种群 50 条，全部含经济意义。
 - 架构：主 agent、子 agent、审核 agent 三角色分工；基础框架为 opencode。
-- 未定：筛选规则、滚动验证范围、是否跑下一轮、回测并行改造、前端展示。
+- 未定：滚动验证范围、是否跑下一轮、回测并行改造、前端展示。

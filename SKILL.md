@@ -83,4 +83,3 @@ description: 本项目的工作说明书，agent 运行前必读：说明单轮�
 - `classic_library.md` 与 `classic_library/`：经典库原文，200 条、13 个家族。
 - `research/evolution/`：每轮材料包与候选清单存档。
 - `tools/backtest/`：分段回测脚本，只算不判。
-- `tools/search/`：文献检索脚本（OpenAlex、CORE、arXiv），key 从环境变量或根目录 `.env` 读。
