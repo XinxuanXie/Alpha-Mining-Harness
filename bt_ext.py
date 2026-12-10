@@ -83,6 +83,16 @@ def compute_metrics(factor, wide):
         "覆盖率": coverage,
     }
 
+def light_metrics(factor, wide):
+    """只算选拔要用的三项：20 日 IC 均值、ICIR、覆盖率。完整成绩单另外算。"""
+    daily = daily_ic_series(factor, wide, h=JUDGE_H)
+    ic_mean = _mean_or_none(daily)
+    sd = float(daily.std()) if len(daily) >= 2 else None
+    icir = float(ic_mean / sd) if (ic_mean is not None and sd) else None
+    close_in = wide["close"].reindex(factor.index)
+    coverage = float((factor.notna() & close_in.notna()).sum().sum() / close_in.notna().sum().sum())
+    return {"IC均值": ic_mean, "ICIR": icir, "覆盖率": coverage}
+
 # ============================================================
 # 序列：日 IC 与五组日收益（成绩单与报告共用同一份计算，不重复实现）
 # ============================================================

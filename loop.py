@@ -1,7 +1,10 @@
-# 种群进化编排器：读审核通过的候选文件，护栏 → 回测 → 选择 → 写回种群 → 记账
+# 种群进化编排器：读审核通过的候选文件，静态护栏 → 并行回测 → 选择 → 写回种群 → 记账
 # 生成由子 agent 完成（见 SKILL.md），本文件不生成候选；必须带 --candidates 运行
+# 回测分两阶段：先轻量三项（20 日 IC、ICIR、覆盖率）筛选，入池的再算完整 15 项成绩单
+# 并行用多进程：父进程只加载一次数据，fork 继承给 worker；Windows 上 spawn 由 worker 现场加载
 # 运行顺序就是文件从上到下的顺序
 import ast, gc, json, os, sys, time
+from multiprocessing import get_context
 
 import numpy as np
 
@@ -31,10 +34,78 @@ ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta �
 ROLL_WINDOW_OPS = {"ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
                    "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
                    "ts_beta", "ema", "decay_linear", "ts_slope", "ts_product", "ts_quantile"}
+N_WORKERS = max(1, min(4, os.cpu_count() or 1))  # 并行回测进程数（不超过 4）
 
 
 def log(msg):
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+# 并行回测共用的宽表：fork 时 worker 继承父进程的；spawn 时 worker 用 _init_worker 现场加载
+_WIDE = None
+
+
+def _setup_engine():
+    engine.LOAD_END = bt.LOAD_END
+    engine.BASE = BASE
+    for attr in dir(engine):
+        if attr.endswith("_PATH"):
+            setattr(engine, attr, os.path.join(BASE, "data", os.path.basename(getattr(engine, attr))))
+
+
+def _init_worker():
+    global _WIDE
+    if _WIDE is None:
+        _setup_engine()
+        _WIDE = engine.load_wide()
+
+
+def _dir_values(card, sign):
+    v, w = card.get("IC均值"), card.get("ICIR")
+    return (v * sign if v is not None else float("-inf"),
+            w * sign if w is not None else float("-inf"))
+
+
+def _passes_selection(ic, icir, sign, p_cards):
+    """方向 IC 比较：返回 (是否通过, 候选方向 IC, 候选方向 ICIR, 亲本方向 IC, 亲本方向 ICIR)。
+    父进程与 worker 共用同一份规则，只写一次。"""
+    dic = ic * sign
+    dicir = icir * sign if icir is not None else None
+    bar = max(p_cards, key=lambda c: _dir_values(c, sign)[0])
+    bar_dic, bar_dicir = _dir_values(bar, sign)
+    ok = dicir is not None and dic > bar_dic and dicir >= bar_dicir
+    return ok, dic, dicir, bar_dic, bar_dicir
+
+
+def _score_one(job):
+    """单个候选的回测（在 worker 进程跑）：求值 → 轻量三项 → 过选拔的再算完整成绩单。
+    只返回数据，不打印；算不出的记失败，不让一条坏候选拖垮整轮。"""
+    cid, formula, parents, sign, p_cards = job
+    try:
+        fac = engine.eval_formula(formula, _WIDE)
+    except Exception as ex:
+        return {"cid": cid, "ok": False, "reason": f"求值失败 {type(ex).__name__}"}
+    fac = fac[(fac.index >= bt.SEG_START) & (fac.index <= bt.SEG_END)]
+    if float(fac.notna().mean().mean()) < MIN_FRAC:
+        return {"cid": cid, "ok": False, "reason": "有值比例过低"}
+    try:
+        light = bt.light_metrics(fac, _WIDE)
+    except Exception as ex:
+        return {"cid": cid, "ok": False, "reason": f"回测失败 {type(ex).__name__}"}
+    ic, icir = light["IC均值"], light["ICIR"]
+    if ic is None:
+        card = bt.scorecard(fac, _WIDE)  # 无值也要留完整成绩单，与旧账本口径一致
+        return {"cid": cid, "ok": True, "light": light, "card": card, "fac": None,
+                "outcome": "淘汰", "reason": "成绩单无值", "dic": None, "bar_dic": None}
+    passed, dic, dicir, bar_dic, bar_dicir = _passes_selection(ic, icir, sign, p_cards)
+    if not passed:
+        return {"cid": cid, "ok": True, "light": light, "card": None, "fac": None,
+                "outcome": "淘汰",
+                "reason": f"未优于亲本（亲本方向 IC {bar_dic:.4f} / 方向 ICIR {bar_dicir:.3f}，预期符号 {sign:+d}）",
+                "dic": dic, "bar_dic": bar_dic}
+    card = bt.scorecard(fac, _WIDE)
+    return {"cid": cid, "ok": True, "light": light, "card": card, "fac": fac,
+            "outcome": "入池", "dic": dic, "dicir": dicir, "bar_dic": bar_dic, "bar_dicir": bar_dicir}
 
 
 # ============================================================
@@ -67,25 +138,24 @@ def main():
     by_pid = {e["种群编号"]: e for e in pop["因子"]}
     log(f"第 {round_no} 轮开始：在池 {len(active)} 条")
 
-    # 数据只加载一次，全轮共用
-    engine.LOAD_END = bt.LOAD_END
-    engine.BASE = BASE
-    for attr in dir(engine):
-        if attr.endswith("_PATH"):
-            setattr(engine, attr, os.path.join(BASE, "data", os.path.basename(getattr(engine, attr))))
-    wide = engine.load_wide()
+    # 数据只加载一次，全轮共用（并行 worker 靠 fork 继承，Windows 上 spawn 由 worker 现场加载）
+    global _WIDE
+    _setup_engine()
+    _WIDE = engine.load_wide()
+    wide = _WIDE
     log(f"wide 加载完成 {wide['close'].shape}")
 
     cands = load_candidates(sys.argv[2])
     log(f"读入候选 {len(cands)} 条")
-    ledger = []
+    row_by_idx = [None] * len(cands)  # 按原顺序记每条候选的判定行
+    jobs = []       # 进回测的候选：(编号, 公式, 亲本, 预期符号, 亲本成绩单)
+    job_meta = []   # 与 jobs 一一对应：(原序号, 判定行)
     parent_fac_cache = {}  # 亲本因子值缓存：只为入池候选算与亲本的相关性
     admitted = []   # 本轮新入池条目
-    seq = 0
 
-    for cand in cands:
-        seq += 1
-        cid = f"G{round_no}-{seq:02d}"
+    # 第一阶段：静态护栏（父进程，不碰数据）
+    for i, cand in enumerate(cands):
+        cid = f"G{round_no}-{i + 1:02d}"
         parents = cand["亲本"]
         method, formula = cand["方法"], cand["公式"]
         parents_c = [by_pid[p]["经典编号"] for p in parents]
@@ -97,12 +167,12 @@ def main():
         ok, bad = engine.check_whitelist(formula)
         if not ok:
             row["判定"], row["原因"] = "不合格", f"超白名单 {bad}"
-            ledger.append(row); log(f"{cid} 不合格：超白名单"); continue
+            row_by_idx[i] = row; log(f"{cid} 不合格：超白名单"); continue
         # 护栏二：复杂度（总算子数）
         n_ops = sum(1 for n in ast.walk(ast.parse(formula, mode="eval")) if isinstance(n, ast.Call))
         if n_ops > OP_CAP:
             row["判定"], row["原因"] = "不合格", f"算子数 {n_ops} 超上限 {OP_CAP}"
-            ledger.append(row); log(f"{cid} 不合格：算子数 {n_ops}"); continue
+            row_by_idx[i] = row; log(f"{cid} 不合格：算子数 {n_ops}"); continue
         # 护栏三：滚动窗口上限（只查静态公式，不算数据）
         bad_window = None
         try:
@@ -119,53 +189,58 @@ def main():
                     break
         if bad_window is not None:
             row["判定"], row["原因"] = "不合格", f"滚动窗口超上限 {bad_window[0]}({bad_window[1]} 日 > {ROLL_WINDOW_MAX} 日)"
-            ledger.append(row); log(f"{cid} 不合格：滚动窗口超上限"); continue
+            row_by_idx[i] = row; log(f"{cid} 不合格：滚动窗口超上限"); continue
         # 护栏四：与种群公式字符串查重
         if any(e["公式"] == formula for e in pop["因子"]):
             row["判定"], row["原因"] = "不合格", "公式与种群已有条目完全相同"
-            ledger.append(row); log(f"{cid} 不合格：公式重复"); continue
-        # 护栏五：能算且有值
-        try:
-            fac = engine.eval_formula(formula, wide)
-        except Exception as ex:
-            row["判定"], row["原因"] = "不合格", f"求值失败 {type(ex).__name__}"
-            ledger.append(row); log(f"{cid} 不合格：求值失败"); continue
-        fac = fac[(fac.index >= bt.SEG_START) & (fac.index <= bt.SEG_END)]
-        if float(fac.notna().mean().mean()) < MIN_FRAC:
-            row["判定"], row["原因"] = "不合格", "有值比例过低"
-            ledger.append(row); log(f"{cid} 不合格：有值比例过低"); continue
-
-        # 回测：只算不判
-        card = bt.scorecard(fac, wide)
-        ic, icir = card["IC均值"], card["ICIR"]
-        row["成绩单_IS"] = card
-        if ic is None:
-            row["判定"], row["原因"] = "淘汰", "成绩单无值"
-            ledger.append(row); log(f"{cid} 淘汰：无值"); continue
-
-        # 选择：按方向 IC 比较（方向 IC = IC × 预期符号；负向因子越负越好，不能拿裸 IC 比）
+            row_by_idx[i] = row; log(f"{cid} 不合格：公式重复"); continue
+        # 通过静态护栏，进回测队列
         sign = cand.get("预期符号", 1) or 1
-        dic = ic * sign
-        dicir = icir * sign if icir is not None else None
-
-        def _dir(c):
-            v, w = c.get("IC均值"), c.get("ICIR")
-            return (v * sign if v is not None else float("-inf"),
-                    w * sign if w is not None else float("-inf"))
         p_cards = [by_pid[p]["成绩单_IS"] for p in parents]
-        bar = max(p_cards, key=lambda c: _dir(c)[0])
-        bar_dic, bar_dicir = _dir(bar)
-        if dicir is None or not (dic > bar_dic and dicir >= bar_dicir):
-            row["判定"], row["原因"] = "淘汰", f"未优于亲本（亲本方向 IC {bar_dic:.4f} / 方向 ICIR {bar_dicir:.3f}，预期符号 {sign:+d}）"
-            ledger.append(row); log(f"{cid} 淘汰：方向 IC {dic:.4f} 未优于亲本 {bar_dic:.4f}"); continue
+        jobs.append((cid, formula, parents, sign, p_cards))
+        job_meta.append((i, row))
+
+    # 第二阶段：并行回测（先轻量三项筛，入池的再算完整成绩单）
+    results = []
+    if jobs:
+        log(f"并行回测：{len(jobs)} 条候选，{N_WORKERS} 个进程")
+        if N_WORKERS <= 1:
+            results = [_score_one(j) for j in jobs]
+        else:
+            ctx = get_context("fork" if sys.platform != "win32" else "spawn")
+            with ctx.Pool(N_WORKERS, initializer=_init_worker) as pool:
+                results = pool.map(_score_one, jobs)
+
+    # 第三阶段：判定与入池（父进程，按原顺序）
+    for j, res in enumerate(results):
+        i, row = job_meta[j]
+        if not res["ok"]:
+            row["判定"], row["原因"] = "不合格", res["reason"]
+            row_by_idx[i] = row; log(f"{res['cid']} 不合格：{res['reason']}"); continue
+        row["轻量指标_IS"] = res["light"]
+        if res["outcome"] == "淘汰":
+            if res.get("card") is not None:
+                row["成绩单_IS"] = res["card"]
+            row["判定"], row["原因"] = "淘汰", res["reason"]
+            row_by_idx[i] = row
+            if res.get("dic") is None:
+                log(f"{res['cid']} 淘汰：无值")
+            else:
+                log(f"{res['cid']} 淘汰：方向 IC {res['dic']:.4f} 未优于亲本 {res['bar_dic']:.4f}")
+            continue
         # 入池
-        entry = {"种群编号": cid, "经典编号": None, "家族": "生成",
-                 "公式": formula, "亲本": parents, "方法": method,
+        card, fac = res["card"], res["fac"]
+        if card is None or fac is None:  # 兜底：worker 没算全就父进程补算
+            fac = engine.eval_formula(row["公式"], wide)
+            fac = fac[(fac.index >= bt.SEG_START) & (fac.index <= bt.SEG_END)]
+            card = bt.scorecard(fac, wide)
+        entry = {"种群编号": row["编号"], "经典编号": None, "家族": "生成",
+                 "公式": row["公式"], "亲本": row["亲本"], "方法": row["方法"],
                  "代数": round_no, "成绩单_IS": card, "状态": "在池",
                  "池内最高相关": None}
         # 池内最高相关：与亲本的最大 |相关|（展平因子值 Pearson，与 build_population 同口径；亲本因子值 run 内缓存）
         max_corr = None
-        for p in parents:
+        for p in row["亲本"]:
             if p not in parent_fac_cache:
                 try:
                     pf = engine.eval_formula(by_pid[p]["公式"], wide)
@@ -184,10 +259,12 @@ def main():
                     max_corr = c
         entry["池内最高相关"] = round(max_corr, 3) if max_corr is not None else None
         admitted.append(entry)
+        row["成绩单_IS"] = card
         row["判定"] = "入池"
-        ledger.append(row)
-        log(f"{cid} 入池：方向 IC {dic:.4f} 方向 ICIR {dicir:.3f}（亲本方向 IC {bar_dic:.4f}）")
-        gc.collect()
+        row_by_idx[i] = row
+        log(f"{row['编号']} 入池：方向 IC {res['dic']:.4f} 方向 ICIR {res['dicir']:.3f}（亲本方向 IC {res['bar_dic']:.4f}）")
+    ledger = [r for r in row_by_idx if r is not None]
+    gc.collect()
 
     # 反转替换：入池者若是某亲本的纯反转，被反转的亲本退出（同一信息只留正向版）
     for a in admitted:
@@ -222,7 +299,7 @@ def main():
                    "入池": sum(1 for r in ledger if r["判定"] == "入池"),
                    "在池总数": len(now_active),
                    "当前最优": {"编号": best["种群编号"], "IC": best["成绩单_IS"]["IC均值"]},
-                   "累计回测": sum(1 for r in ledger if r.get("成绩单_IS"))}
+                   "累计回测": sum(1 for r in ledger if r.get("轻量指标_IS"))}
         f.write(json.dumps(summary, ensure_ascii=False, default=float) + "\n")
     log(f"第 {round_no} 轮结束：入池 {summary['入池']} 条，在池 {len(now_active)} 条，"
         f"当前最优 {best['种群编号']} IC {best['成绩单_IS']['IC均值']:.4f}")
