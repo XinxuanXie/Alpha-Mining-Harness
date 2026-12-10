@@ -3,12 +3,21 @@
 # 运行顺序就是文件从上到下的顺序
 import ast, gc, json, os, sys, time
 
+import numpy as np
+
 RUN = os.path.dirname(os.path.abspath(__file__))
 BASE = RUN  # 仓库根目录：数据、pool.json 都在本目录下
 sys.path.insert(0, RUN)
 
 import engine_ext as engine
 import bt_ext as bt
+
+# 运行环境检查：回测一律用实验区 venv 的 python（带 pyarrow），缺失直接退出
+try:
+    import pyarrow  # noqa: F401
+except ImportError:
+    print("缺少 pyarrow，请用实验区 venv 的 python 运行：~/workspace/classic-screen-20261128/venv/bin/python")
+    sys.exit(2)
 
 # ============================================================
 # 配置：一轮的参数（数值均为已定版计划里的建议值）
@@ -18,6 +27,10 @@ LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
 POP_CAP = 60          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 12           # 候选公式总算子数上限
+ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
+ROLL_WINDOW_OPS = {"ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
+                   "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
+                   "ts_beta", "ema", "decay_linear", "ts_slope", "ts_product", "ts_quantile"}
 
 
 def log(msg):
@@ -66,6 +79,7 @@ def main():
     cands = load_candidates(sys.argv[2])
     log(f"读入候选 {len(cands)} 条")
     ledger = []
+    parent_fac_cache = {}  # 亲本因子值缓存：只为入池候选算与亲本的相关性
     admitted = []   # 本轮新入池条目
     seq = 0
 
@@ -89,11 +103,28 @@ def main():
         if n_ops > OP_CAP:
             row["判定"], row["原因"] = "不合格", f"算子数 {n_ops} 超上限 {OP_CAP}"
             ledger.append(row); log(f"{cid} 不合格：算子数 {n_ops}"); continue
-        # 护栏三：与种群公式字符串查重
+        # 护栏三：滚动窗口上限（只查静态公式，不算数据）
+        bad_window = None
+        try:
+            tree = ast.parse(formula, mode="eval")
+        except Exception:
+            tree = None
+        if tree is not None:
+            for node in ast.walk(tree):
+                if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                        and node.func.id in ROLL_WINDOW_OPS and len(node.args) >= 2
+                        and isinstance(node.args[1], ast.Constant) and isinstance(node.args[1].value, int)
+                        and node.args[1].value > ROLL_WINDOW_MAX):
+                    bad_window = (node.func.id, node.args[1].value)
+                    break
+        if bad_window is not None:
+            row["判定"], row["原因"] = "不合格", f"滚动窗口超上限 {bad_window[0]}({bad_window[1]} 日 > {ROLL_WINDOW_MAX} 日)"
+            ledger.append(row); log(f"{cid} 不合格：滚动窗口超上限"); continue
+        # 护栏四：与种群公式字符串查重
         if any(e["公式"] == formula for e in pop["因子"]):
             row["判定"], row["原因"] = "不合格", "公式与种群已有条目完全相同"
             ledger.append(row); log(f"{cid} 不合格：公式重复"); continue
-        # 护栏四：能算且有值
+        # 护栏五：能算且有值
         try:
             fac = engine.eval_formula(formula, wide)
         except Exception as ex:
@@ -112,21 +143,50 @@ def main():
             row["判定"], row["原因"] = "淘汰", "成绩单无值"
             ledger.append(row); log(f"{cid} 淘汰：无值"); continue
 
-        # 选择：先过成绩关（单亲本比亲本；双亲本比更高的亲本）
+        # 选择：按方向 IC 比较（方向 IC = IC × 预期符号；负向因子越负越好，不能拿裸 IC 比）
+        sign = cand.get("预期符号", 1) or 1
+        dic = ic * sign
+        dicir = icir * sign if icir is not None else None
+
+        def _dir(c):
+            v, w = c.get("IC均值"), c.get("ICIR")
+            return (v * sign if v is not None else float("-inf"),
+                    w * sign if w is not None else float("-inf"))
         p_cards = [by_pid[p]["成绩单_IS"] for p in parents]
-        bar = max(p_cards, key=lambda c: c["IC均值"])
-        if not (ic > bar["IC均值"] and icir >= bar["ICIR"]):
-            row["判定"], row["原因"] = "淘汰", f"未优于亲本（亲本 IC {bar['IC均值']:.4f} / ICIR {bar['ICIR']:.3f}）"
-            ledger.append(row); log(f"{cid} 淘汰：IC {ic:.4f} 未优于亲本 {bar['IC均值']:.4f}"); continue
+        bar = max(p_cards, key=lambda c: _dir(c)[0])
+        bar_dic, bar_dicir = _dir(bar)
+        if dicir is None or not (dic > bar_dic and dicir >= bar_dicir):
+            row["判定"], row["原因"] = "淘汰", f"未优于亲本（亲本方向 IC {bar_dic:.4f} / 方向 ICIR {bar_dicir:.3f}，预期符号 {sign:+d}）"
+            ledger.append(row); log(f"{cid} 淘汰：方向 IC {dic:.4f} 未优于亲本 {bar_dic:.4f}"); continue
         # 入池
         entry = {"种群编号": cid, "经典编号": None, "家族": "生成",
                  "公式": formula, "亲本": parents, "方法": method,
                  "代数": round_no, "成绩单_IS": card, "状态": "在池",
                  "池内最高相关": None}
+        # 池内最高相关：与亲本的最大 |相关|（展平因子值 Pearson，与 build_population 同口径；亲本因子值 run 内缓存）
+        max_corr = None
+        for p in parents:
+            if p not in parent_fac_cache:
+                try:
+                    pf = engine.eval_formula(by_pid[p]["公式"], wide)
+                    parent_fac_cache[p] = pf[(pf.index >= bt.SEG_START) & (pf.index <= bt.SEG_END)]
+                except Exception:
+                    parent_fac_cache[p] = None
+            pf = parent_fac_cache[p]
+            if pf is None:
+                continue
+            x = fac.to_numpy(dtype=float).ravel()
+            y = pf.to_numpy(dtype=float).ravel()
+            m = np.isfinite(x) & np.isfinite(y)
+            if m.sum() >= 100 and np.std(x[m]) > 0 and np.std(y[m]) > 0:
+                c = float(np.corrcoef(x[m], y[m])[0, 1])
+                if max_corr is None or abs(c) > abs(max_corr):
+                    max_corr = c
+        entry["池内最高相关"] = round(max_corr, 3) if max_corr is not None else None
         admitted.append(entry)
         row["判定"] = "入池"
         ledger.append(row)
-        log(f"{cid} 入池：IC {ic:.4f} ICIR {icir:.3f}（亲本 {bar['IC均值']:.4f}）")
+        log(f"{cid} 入池：方向 IC {dic:.4f} 方向 ICIR {dicir:.3f}（亲本方向 IC {bar_dic:.4f}）")
         gc.collect()
 
     # 反转替换：入池者若是某亲本的纯反转，被反转的亲本退出（同一信息只留正向版）

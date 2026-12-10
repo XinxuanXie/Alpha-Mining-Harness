@@ -1,6 +1,6 @@
 """IS 段回测：输入一条因子公式，输出 15 项指标。只有数字，不做判定。
 用法：python tools/backtest/backtest_is.py "neg(close / delay(close, 20) - 1)"
-指标在本文件内计算；公式求值由 engine.py 完成。结果除打印外，还存一份 JSON 到 results/ 目录。"""
+指标在本文件内计算；公式求值由 engine_ext.py 完成。结果除打印外，还存一份 JSON 到 results/ 目录。"""
 
 import json
 import os
@@ -10,11 +10,11 @@ from datetime import datetime
 import numpy as np
 import pandas as pd
 
-# 本脚本在 tools/backtest/ 下，engine.py 在仓库根目录：先把根目录加进模块搜索路径
+# 本脚本在 tools/backtest/ 下，engine_ext.py 在仓库根目录：先把根目录加进模块搜索路径
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".."))
 
-import engine
-from engine import MIN_STOCKS
+import engine_ext as engine
+from engine_ext import MIN_STOCKS
 
 # ============================================================
 # 数据段（三个回测脚本唯一不同的地方）

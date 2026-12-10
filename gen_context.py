@@ -46,6 +46,7 @@ def main():
     lines.append("- 亲本公式可整体嵌进新公式（如 ts_mean(亲本公式, 20)），也可取两个亲本做合成")
     lines.append("- 禁止按价格水平直接排序的构造（裸 log(close)、裸 close 参与排序）")
     lines.append("- 公式总算子数不超过 12")
+    lines.append("- 滚动窗口算子（ts_mean/ts_sum/ts_std/ts_min/ts_max/ts_rank/ts_corr/ts_median/ts_skew/ts_kurt/ts_decay/ts_count/ts_argmax/ts_argmin/ts_beta/ema/decay_linear/ts_slope/ts_product/ts_quantile）窗口不超过 252 日；delay/delta 移位不限")
     lines.append("- 每条候选只用一个主要方法；双亲本候选的方法限 11/12/13/14")
     out_dir = os.path.join(RUN, "research", "evolution")
     os.makedirs(out_dir, exist_ok=True)
