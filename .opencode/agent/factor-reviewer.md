@@ -4,14 +4,14 @@ mode: subagent
 permission:
   edit:
     "*": deny
-    "research/evolution/candidates_round*.json": allow
+    "*research/evolution/candidates_round*.json": allow
   bash: deny
   task: deny
   webfetch: deny
   websearch: deny
   read:
-    "data/*": deny
-    ".env*": deny
+    "*data/*": deny
+    "*.env*": deny
 ---
 
 你是审核 agent。先读 SKILL.md。
