@@ -268,7 +268,10 @@ def main():
 
     # 反转替换：入池者若是某亲本的纯反转，被反转的亲本退出（同一信息只留正向版）
     for a in admitted:
-        if a["方法"].startswith("7 ") and len(a["亲本"]) == 1:
+        _methods = a["方法"]
+        if isinstance(_methods, str):
+            _methods = [_methods]
+        if any(m.startswith("7 ") for m in _methods) and len(a["亲本"]) == 1:
             p = by_pid[a["亲本"][0]]
             if p["状态"] == "在池":
                 p["状态"] = "淘汰"
