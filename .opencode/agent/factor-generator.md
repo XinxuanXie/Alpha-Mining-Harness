@@ -67,8 +67,9 @@ permission:
 - `spy_benchmark.parquet`：每日市场收益，公式中的 mktret 来自这里。
 - 程序自算字段：ivol20（20 日特质波动）、resid_ret（当日残差收益）、returns（日收益率），由 engine.py 加载时算出。
 - 基本面 `fundamentals.parquet`：EDGAR 季度财报，15 个字段（revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out、st_debt、cfo、current_assets、current_liabilities、cogs），按 filed 披露日期往后填充，2009 年中起才有（2009 年 7 月前无值）。
+- 内部人 `form4.parquet`：SEC Form 4 公开市场买卖构造的日频滚动字段 7 个（insider_net_buy_90d/180d、insider_buy_share_90d、insider_cluster_buy_90d、insider_sell_intensity_90d、insider_buy_count_90d、insider_sell_count_90d），可用日为申报日后首个交易日，2010–2019；净买入/卖出强度可作连续信号，买入类三字段非零仅约 12%–14%、适合阈值/条件组合；卖出强度混杂薪酬变现与计划卖出，机制须正面处理。字段定义与口径以 SKILL.md 环境一节为准。
 
-公式可用字段共 57 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out、st_debt、cfo、current_assets、current_liabilities、cogs，以及程序自算的派生字段 adv5、adv10、adv15、adv20、adv30、adv40、adv50、adv60、adv180、月成交量、vw、典型价、月收益、去年同月月收益、市场三日收益、上涨日涨幅、下跌日跌幅、上涨幅、下跌幅、典型价上涨日资金流、典型价下跌日资金流、真实波幅、振幅、OBV、已实现方差、双幂变差、DX、α、买压、时间序号、个股在面板中首次出现以来的月数、换手率。以上数据只用于了解字段与口径，不读取其中的行情数值，不自行计算任何统计量。字段口径（ivol20、resid_ret 的窗口与对齐、mktcap/close 的含义、volume 的复权状态、基本面 15 个字段的定义与注意事项、派生字段的定义）以 SKILL.md 环境一节为准，开工前先读。
+公式可用字段共 64 个：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret、returns、revenue、net_income、total_assets、book_equity、rnd、op_income、capex、cash、lt_debt、shares_out、st_debt、cfo、current_assets、current_liabilities、cogs，Form 4 内部人字段 insider_net_buy_90d、insider_net_buy_180d、insider_buy_share_90d、insider_cluster_buy_90d、insider_sell_intensity_90d、insider_buy_count_90d、insider_sell_count_90d，以及程序自算的派生字段 adv5、adv10、adv15、adv20、adv30、adv40、adv50、adv60、adv180、月成交量、vw、典型价、月收益、去年同月月收益、市场三日收益、上涨日涨幅、下跌日跌幅、上涨幅、下跌幅、典型价上涨日资金流、典型价下跌日资金流、真实波幅、振幅、OBV、已实现方差、双幂变差、DX、α、买压、时间序号、个股在面板中首次出现以来的月数、换手率。以上数据只用于了解字段与口径，不读取其中的行情数值，不自行计算任何统计量。字段口径（ivol20、resid_ret 的窗口与对齐、mktcap/close 的含义、volume 的复权状态、基本面 15 个字段的定义与注意事项、派生字段的定义）以 SKILL.md 环境一节为准，开工前先读。
 
 算子共 46 个，另有二元运算（+ − * / **）与比较运算（< > <= >= == !=），以及常量 nan（缺失值），定义见根目录 `engine.py`：
 

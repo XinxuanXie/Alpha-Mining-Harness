@@ -18,6 +18,11 @@ MEMB_PATH = os.path.join(BASE, "data", "membership_intervals.parquet")
 BENCH_PATH = os.path.join(BASE, "data", "spy_benchmark.parquet")
 PRECOMP_PATH = os.path.join(BASE, "data", "precomp_fields.parquet")
 FUND_PATH = os.path.join(BASE, "data", "fundamentals.parquet")
+FORM4_PATH = os.path.join(BASE, "data", "form4.parquet")
+FORM4_FIELDS = ["insider_net_buy_90d", "insider_net_buy_180d",
+                "insider_buy_share_90d", "insider_cluster_buy_90d",
+                "insider_sell_intensity_90d", "insider_buy_count_90d",
+                "insider_sell_count_90d"]  # Form 4 内部人字段（日频滚动值，见 _load_form4）
 FUND_FIELDS = ["revenue", "net_income", "total_assets", "book_equity", "rnd",
                "op_income", "capex", "cash", "lt_debt", "shares_out",
                "st_debt", "cfo", "current_assets", "current_liabilities",
@@ -32,7 +37,7 @@ DERIVED_FIELDS = ["adv5", "adv10", "adv15", "adv20", "adv30", "adv40", "adv50", 
 LOAD_END = "2016-12-31"   # 数据加载截止日（回测脚本按数据段改这个值）
 ID_COL = "permno"          # 股票标识列
 FIELDS = ["open", "high", "low", "close", "volume", "mktcap", "mktret",
-          "ivol20", "resid_ret", "returns"] + FUND_FIELDS + DERIVED_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 15 个为 EDGAR 基本面字段；派生字段见 DERIVED_FIELDS）
+          "ivol20", "resid_ret", "returns"] + FUND_FIELDS + FORM4_FIELDS + DERIVED_FIELDS  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日；returns 为日收益率 close/delay(close,1)-1，程序派生；其余 15 个为 EDGAR 基本面字段；派生字段见 DERIVED_FIELDS）
 MIN_STOCKS = 10            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
 SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时填充
 
@@ -63,6 +68,9 @@ def load_wide():
         wide[f] = wide[f].where(mask)
     # 基本面字段：与行情字段同口径（成分期内才有值，服从 LOAD_END）
     for f, w in _load_fundamentals(close, mask).items():
+        wide[f] = w
+    # Form 4 内部人字段：同口径（成分期内才有值，服从 LOAD_END），但不前向填充
+    for f, w in _load_form4(close, mask).items():
         wide[f] = w
     # 派生字段：日收益率（以前一日收盘为基准；成分区间外的前一日记缺失，收益随之缺失）
     wide["returns"] = wide["close"] / wide["close"].shift(1) - 1
@@ -105,6 +113,32 @@ def _load_fundamentals(close, mask):
     for f in FUND_FIELDS:
         w = fund.pivot(index="date", columns=ID_COL, values=f)
         w = w.reindex(index=close.index, columns=close.columns).ffill()
+        wide[f] = w.where(mask)
+    return wide
+
+def _load_form4(close, mask):
+    """读 Form 4 内部人字段长表（data/form4.parquet）并转成宽表：
+    列为 date、permno 与 7 个内部人字段，行与 panel 2010–2019 子集逐行对齐。
+    字段已是日频滚动值（90/180 日历日窗口），可用日为申报日后首个交易日，
+    只含可用日不晚于当日的信息。此处不做前向填充——填充会把 2019 年末的
+    值带进 2020 年以后并跨越缺口；未映射 CIK 的股票为缺失，已映射但窗口
+    内无交易时金额/计数为 0（买入占比无交易时为缺失）。口径与行情字段
+    一致：服从 LOAD_END，只在成分期内有值。文件缺失时直接报错。"""
+    if not os.path.exists(FORM4_PATH):
+        raise FileNotFoundError(
+            f"Form 4 数据缺失：{FORM4_PATH} 不存在；含内部人字段的公式无法计算，"
+            "请把 form4_aligned.parquet 放到 data/form4.parquet")
+    f4 = pd.read_parquet(FORM4_PATH, filters=[("date", "<=", pd.Timestamp(LOAD_END))])
+    if ID_COL not in f4.columns:
+        raise ValueError(f"Form 4 数据缺列：{FORM4_PATH} 缺少标识列 {ID_COL}")
+    missing = [f for f in FORM4_FIELDS if f not in f4.columns]
+    if missing:
+        raise ValueError(f"Form 4 数据缺列：{FORM4_PATH} 缺少字段 {missing}")
+    f4 = f4.sort_values(["date", ID_COL])
+    wide = {}
+    for f in FORM4_FIELDS:
+        w = f4.pivot(index="date", columns=ID_COL, values=f)
+        w = w.reindex(index=close.index, columns=close.columns)
         wide[f] = w.where(mask)
     return wide
 
