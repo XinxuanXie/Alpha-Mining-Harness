@@ -29,7 +29,8 @@ POP_PATH = os.path.join(RUN, "population.json")
 LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
 POP_CAP = 60          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
-OP_CAP = 12           # 候选公式总算子数上限
+OP_CAP = 12           # 单亲本候选公式总算子数上限
+OP_CAP_SYNTHESIS = 20  # 双亲本合成候选（方法 11–14）算子数上限：两亲本核心表达式加合成算子，12 不够
 ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
 ROLL_WINDOW_OPS = {"ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
                    "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
@@ -168,11 +169,18 @@ def main():
         if not ok:
             row["判定"], row["原因"] = "不合格", f"超白名单 {bad}"
             row_by_idx[i] = row; log(f"{cid} 不合格：超白名单"); continue
-        # 护栏二：复杂度（总算子数）
+        # 护栏二：复杂度（总算子数，分档：双亲本或方法含 11–14 的合成候选上限放宽）
         n_ops = sum(1 for n in ast.walk(ast.parse(formula, mode="eval")) if isinstance(n, ast.Call))
-        if n_ops > OP_CAP:
-            row["判定"], row["原因"] = "不合格", f"算子数 {n_ops} 超上限 {OP_CAP}"
-            row_by_idx[i] = row; log(f"{cid} 不合格：算子数 {n_ops}"); continue
+        method_nos = []
+        for m in (method if isinstance(method, list) else [method]):
+            head = str(m).strip().split(" ", 1)[0]
+            if head.isdigit():
+                method_nos.append(int(head))
+        is_synthesis = len(parents) >= 2 or any(11 <= n <= 14 for n in method_nos)
+        op_cap = OP_CAP_SYNTHESIS if is_synthesis else OP_CAP
+        if n_ops > op_cap:
+            row["判定"], row["原因"] = "不合格", f"算子数 {n_ops} 超上限 {op_cap}（{'合成' if is_synthesis else '单亲本'}候选）"
+            row_by_idx[i] = row; log(f"{cid} 不合格：算子数 {n_ops} 超上限 {op_cap}"); continue
         # 护栏三：滚动窗口上限（只查静态公式，不算数据）
         bad_window = None
         try:
