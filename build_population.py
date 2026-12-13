@@ -42,9 +42,27 @@ def main():
             if e.get("经典编号") and e.get("经济意义"):
                 sem[e["经典编号"]] = e["经济意义"]
 
-    print(f"wide 加载完成 {wide['close'].shape}，开始算 {len(entries)} 条样本期 IC", flush=True)
-    with Pool(3) as p:
-        metrics = dict(p.map(work, entries, chunksize=2))
+    # IC 缓存：同一样本期同一公式只算一次，重建种群直接复用
+    cache_path = os.path.join(RUN, "data", "ic_cache.json")
+    cache = {}
+    if os.path.exists(cache_path):
+        cache = json.load(open(cache_path, encoding="utf-8"))
+    metrics, todo = {}, []
+    for e in entries:
+        key = f"{SEG_START}|{SEG_END}|{e['公式']}"
+        if key in cache:
+            metrics[e["编号"]] = cache[key]
+        else:
+            todo.append(e)
+    print(f"wide 加载完成 {wide['close'].shape}，IC 缓存命中 {len(metrics)} 条，待算 {len(todo)} 条", flush=True)
+    if todo:
+        with Pool(3) as p:
+            fresh = dict(p.map(work, todo, chunksize=2))
+        metrics.update(fresh)
+        for e in todo:
+            cache[f"{SEG_START}|{SEG_END}|{e['公式']}"] = fresh[e["编号"]]
+        with open(cache_path, "w", encoding="utf-8") as f:
+            json.dump(cache, f, ensure_ascii=False, default=float)
     scored = [(cid, m) for cid, m in metrics.items() if m["IC均值"] is not None]
     scored.sort(key=lambda x: -abs(x[1]["IC均值"]))
     print(f"有 IC {len(scored)} 条，开始贪心去重", flush=True)
