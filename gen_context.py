@@ -1,5 +1,5 @@
 # 材料包组装：把种群现状、约束和候选格式打包成一份给 agent 看的材料
-# 不含回测成绩：成绩只用于回测筛选，不用于生成；agent 看不到数据本身
+# 含上一轮全部候选记录（因子、方法、公式、判定与表现）供子 agent 参考；agent 看不到数据本身
 import json, os
 
 RUN = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +29,7 @@ def main():
     lines = []
     lines.append(f"# 第 {round_no} 轮生成材料包\n")
     lines.append("## 任务\n")
-    lines.append("主 agent 读本包：按在池因子条数派子 agent，每条在池因子分配一个子 agent，每人产出一条候选。派发只给分到的因子编号，不带方法倾向。每个子 agent 修改分到的因子，或再自选一条杂交，方法自选。材料包不含回测成绩。")
+    lines.append("主 agent 读本包：按在池因子条数派子 agent，每条在池因子分配一个子 agent，每人产出一条候选。派发只给分到的因子编号，不带方法倾向。每个子 agent 修改分到的因子，或再自选一条杂交，方法自选。材料包含上一轮全部候选记录。")
     lines.append("每份候选给出：亲本种群编号（1 或 2 个，实际使用的因子）、方法编号与名称、完整公式、预期符号、一句机制假设（这次修改为什么应该有效）。\n")
     lines.append("## 在池因子（按编号排序）\n")
     lines.append("编号 | 家族 | 池内最高相关 | 经济意义 | 公式")
@@ -37,6 +37,24 @@ def main():
         corr = e.get("池内最高相关")
         corr_s = f"{corr:.2f}" if corr is not None else ""
         lines.append(f"{e['种群编号']} | {e.get('家族','')} | {corr_s} | {e.get('经济意义','')} | {e['公式']}")
+    # 上一轮全部候选记录：改的因子、方法、公式、机制假设、判定与表现
+    ledger_path = os.path.join(RUN, "ledger.jsonl")
+    if round_no > 1 and os.path.exists(ledger_path):
+        prev, prev_valid = [], []
+        for line in open(ledger_path, encoding="utf-8"):
+            r = json.loads(line)
+            if r.get("轮次") == round_no - 1 and r.get("判定"):
+                prev.append(r)
+            if r.get("窗口") == round_no - 1 and "验证IC" in r:
+                prev_valid.append(r)
+        if prev:
+            lines.append(f"\n## 上一轮（第 {round_no - 1} 轮）全部候选记录（样本期表现）\n")
+            for r in prev:
+                lines.append(json.dumps(r, ensure_ascii=False))
+        if prev_valid:
+            lines.append(f"\n## 上一窗口（窗口 {round_no - 1}）验证记录（样本外表现）\n")
+            for r in prev_valid:
+                lines.append(json.dumps(r, ensure_ascii=False))
     lines.append("\n## 方法清单（14 个动作）\n")
     lines.append(METHODS)
     lines.append("\n## 约束\n")
