@@ -17,9 +17,9 @@
     <text x="115" y="194" text-anchor="middle" font-size="13" fill="#555555">2000–2009 |IC| 排名</text>
 
     <rect x="240" y="120" width="170" height="86" rx="8" fill="#eef3fb" stroke="#7aa2d6"/>
-    <text x="325" y="152" text-anchor="middle" font-weight="bold">初始种群 30 条</text>
+    <text x="325" y="152" text-anchor="middle" font-weight="bold">初始种群 50 条</text>
     <text x="325" y="176" text-anchor="middle" font-size="13" fill="#555555">|相关| ≥0.8 去重</text>
-    <text x="325" y="194" text-anchor="middle" font-size="13" fill="#555555">在池上限 50 条</text>
+    <text x="325" y="194" text-anchor="middle" font-size="13" fill="#555555">在池上限 70 条</text>
 
     <rect x="450" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
     <text x="535" y="152" text-anchor="middle" font-weight="bold">材料包</text>
@@ -47,14 +47,14 @@
     <rect x="660" y="280" width="170" height="96" rx="8" fill="#eaf6ee" stroke="#6db98a"/>
     <text x="745" y="312" text-anchor="middle" font-weight="bold">种群更新</text>
     <text x="745" y="336" text-anchor="middle" font-size="13" fill="#555555">population.json</text>
-    <text x="745" y="354" text-anchor="middle" font-size="13" fill="#555555">进化后可超 50 条</text>
+    <text x="745" y="354" text-anchor="middle" font-size="13" fill="#555555">进化后可超 70 条</text>
     <text x="745" y="372" text-anchor="middle" font-size="13" fill="#555555">账本 ledger.jsonl</text>
 
     <rect x="450" y="280" width="170" height="96" rx="8" fill="#fdeeee" stroke="#d68a8a"/>
     <text x="535" y="312" text-anchor="middle" font-weight="bold">样本外验证</text>
     <text x="535" y="336" text-anchor="middle" font-size="13" fill="#555555">validate.py</text>
     <text x="535" y="354" text-anchor="middle" font-size="13" fill="#555555">方向反转者淘汰（方向 IC &lt; 0）</text>
-    <text x="535" y="372" text-anchor="middle" font-size="13" fill="#555555">仍超 50 按样本期 |IC| 淘汰</text>
+    <text x="535" y="372" text-anchor="middle" font-size="13" fill="#555555">仍超 70 按样本期 |IC| 淘汰</text>
 
     <rect x="240" y="280" width="170" height="96" rx="8" fill="#f3eefb" stroke="#a58ad6"/>
     <text x="325" y="312" text-anchor="middle" font-weight="bold">下一窗口</text>

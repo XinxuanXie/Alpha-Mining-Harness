@@ -1,4 +1,4 @@
-# 初始种群构建：158 条经典因子算 2000-2009 样本期 20 日 IC，按 |IC| 排名，|相关|≥0.8 贪心去重，取 30 条
+# 初始种群构建：158 条经典因子算 2000-2009 样本期 20 日 IC，按 |IC| 排名，|相关|≥0.8 贪心去重，取 50 条
 # 内存纪律：只保留每条的 IC 数字，去重时按排名一条一条现算因子值，比完即扔
 import json, os, sys
 from multiprocessing import Pool
@@ -12,7 +12,7 @@ import bt_ext as bt
 
 SEG_START, SEG_END = "2000-01-01", "2009-12-31"
 CORR_LINE = 0.8
-TARGET = 30
+TARGET = 50
 
 engine.LOAD_END = "2010-02-01"  # 标签需样本期末之后 20 日价格
 for attr in dir(engine):
@@ -90,7 +90,7 @@ def main():
         })
 
     out = {
-        "说明": "walk-forward 初始种群：2000-2009 样本期 |20日IC| 排名，|相关|≥0.8 贪心去重，30条。在池上限50。",
+        "说明": "walk-forward 初始种群：2000-2009 样本期 |20日IC| 排名，|相关|≥0.8 贪心去重，50条。在池上限70。",
         "样本期": [SEG_START, SEG_END], "去重线": CORR_LINE,
         "被去重": dropped, "因子": pop,
     }

@@ -29,7 +29,7 @@ except ImportError:
 # ============================================================
 POP_PATH = os.path.join(RUN, "population.json")
 LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
-POP_CAP = 50          # 在池上限
+POP_CAP = 70          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 15           # 候选公式总算子数上限
 ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
