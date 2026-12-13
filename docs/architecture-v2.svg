@@ -23,12 +23,12 @@
 
     <rect x="450" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
     <text x="535" y="152" text-anchor="middle" font-weight="bold">材料包</text>
-    <text x="535" y="176" text-anchor="middle" font-size="13" fill="#555555">在池几条派几个子 agent</text>
+    <text x="535" y="176" text-anchor="middle" font-size="13" fill="#555555">每条因子分一个子 agent</text>
     <text x="535" y="194" text-anchor="middle" font-size="13" fill="#b3541e">家族·经济意义·公式，不含成绩</text>
 
     <rect x="660" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
-    <text x="745" y="152" text-anchor="middle" font-weight="bold">子 agent 盲选生成</text>
-    <text x="745" y="176" text-anchor="middle" font-size="13" fill="#555555">自选单改或杂交</text>
+    <text x="745" y="152" text-anchor="middle" font-weight="bold">子 agent 分工生成</text>
+    <text x="745" y="176" text-anchor="middle" font-size="13" fill="#555555">各改分到的因子，可杂交</text>
     <text x="745" y="194" text-anchor="middle" font-size="13" fill="#555555">14 方法自选 · 写机制假设</text>
 
     <rect x="870" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
