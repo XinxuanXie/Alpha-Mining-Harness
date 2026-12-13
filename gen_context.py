@@ -1,5 +1,5 @@
-# 材料包组装：把种群现状、约束和候选格式打包成一份给主 agent 看的材料
-# 主 agent 读本包后分配因子，子 agent 各改自己分到的因子；agent 看不到数据本身
+# 材料包组装：把种群现状、约束和候选格式打包成一份给 agent 看的材料
+# 不含回测成绩：成绩只用于回测筛选，不用于生成；agent 看不到数据本身
 import json, os
 
 RUN = os.path.dirname(os.path.abspath(__file__))
@@ -23,21 +23,20 @@ METHODS = """1. 调整窗口长度。窗口决定因子的历史覆盖范围与�
 def main():
     pop = json.load(open(os.path.join(RUN, "population.json"), encoding="utf-8"))
     active = [e for e in pop["因子"] if e["状态"] == "在池"]
-    active.sort(key=lambda e: -e["成绩单_IS"]["IC均值"])
+    active.sort(key=lambda e: e["种群编号"])
     round_no = 1 + max(e["代数"] for e in pop["因子"])
 
     lines = []
     lines.append(f"# 第 {round_no} 轮生成材料包\n")
     lines.append("## 任务\n")
-    lines.append("主 agent 读本包：挑本轮要改的因子，一个因子分给一个子 agent；每个子 agent 只改自己的因子，方法自选，产出一份候选。配额上一半利用当前最强的亲本，一半探索其余亲本与组合。")
-    lines.append("每份候选给出：亲本种群编号（1 或 2 个，第一个为分到的因子）、方法编号与名称、完整公式、预期符号、一句机制假设（这次修改为什么应该有效）。\n")
-    lines.append("## 在池因子（按 IC 降序）\n")
-    lines.append("编号 | IC | ICIR | 池内最高相关 | 经济意义 | 公式")
+    lines.append("主 agent 读本包：定本轮子 agent 人数与每人产出候选数，不分配具体因子，派发不带方法倾向。每个子 agent 在种群中自选因子，单改一条或选两条杂交，方法自选，产出一份候选。材料包不含回测成绩，凭机制判断选择。")
+    lines.append("每份候选给出：亲本种群编号（1 或 2 个，实际使用的因子）、方法编号与名称、完整公式、预期符号、一句机制假设（这次修改为什么应该有效）。\n")
+    lines.append("## 在池因子（按编号排序）\n")
+    lines.append("编号 | 家族 | 池内最高相关 | 经济意义 | 公式")
     for e in active:
-        s = e["成绩单_IS"]
         corr = e.get("池内最高相关")
         corr_s = f"{corr:.2f}" if corr is not None else ""
-        lines.append(f"{e['种群编号']} | {s['IC均值']:+.4f} | {s['ICIR']:+.3f} | {corr_s} | {e.get('经济意义','')} | {e['公式']}")
+        lines.append(f"{e['种群编号']} | {e.get('家族','')} | {corr_s} | {e.get('经济意义','')} | {e['公式']}")
     lines.append("\n## 方法清单（14 个动作）\n")
     lines.append(METHODS)
     lines.append("\n## 约束\n")
