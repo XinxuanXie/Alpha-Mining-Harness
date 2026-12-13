@@ -33,6 +33,7 @@ POP_CAP = 70          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 15           # 候选公式总算子数上限
 ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
+HYBRID_CAP = 3        # 同一条因子一轮最多被选作杂交第二条的次数
 CORR_CAP = 0.95       # 候选与在池因子最高 |相关| 上限，超过不入池（与建池去重口径一致）
 ROLL_WINDOW_OPS = {"ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
                    "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
@@ -212,6 +213,9 @@ def main():
     job_meta = []   # 与 jobs 一一对应：(原序号, 判定行)
     admitted = []   # 本轮新入池条目
 
+    # 杂交选择计数：每条因子一轮最多被选 HYBRID_CAP 次作杂交第二条，
+    # 分工的主因子每条恰出现一次，故总出现次数上限为 1 + HYBRID_CAP
+    parent_seen = {}
     # 第一阶段：静态护栏（父进程，不碰数据）
     for i, cand in enumerate(cands):
         cid = f"G{round_no}-{i + 1:02d}"
@@ -222,6 +226,13 @@ def main():
                "方法": method, "公式": formula, "预期符号": cand.get("预期符号"),
                "机制假设": cand.get("机制假设", cand.get("依据")), "判定": None, "原因": None}
 
+        # 护栏零：杂交选择上限
+        over = [p for p in parents if parent_seen.get(p, 0) >= 1 + HYBRID_CAP]
+        for p in parents:
+            parent_seen[p] = parent_seen.get(p, 0) + 1
+        if over:
+            row["判定"], row["原因"] = "不合格", f"因子 {over[0]} 本轮被选作杂交对象已达上限 {HYBRID_CAP} 次"
+            row_by_idx[i] = row; log(f"{cid} 不合格：杂交选择超上限"); continue
         # 护栏一：白名单
         ok, bad = engine.check_whitelist(formula)
         if not ok:

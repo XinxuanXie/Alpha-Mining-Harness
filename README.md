@@ -23,6 +23,7 @@ Alpha-Mining-Harness 是一套供 AI agent 在其中挖掘横截面选股因子�
 ## 因子表示与计算引擎
 
 - 因子为公式字符串，由 `engine_ext.py` 的算子白名单求值：时序算子（`ts_mean`、`ts_std`、`ts_corr`、`ts_rank`、`ema`、`delay`、`delta` 等）、截面算子（`rank`、`zscore`、`winsorize`、`sector_mean`、`rank_sector`）、条件与非线性算子（`where`、`gt`、`signed_power`、`log`、`resid` 等），共 41 个算子、9 个字段。
+- **杂交选择上限**：同一条因子一轮最多被选 3 次作杂交第二条，防止子 agent 看到上轮记录后过度挑选表现好的因子；超限候选由主 agent 退回重新修改。
 - **复杂度上限**：单公式算子数不超过 15；滚动窗口不超过 252 日（`delay`、`delta` 移位不限）。复杂度上限是过拟合控制的一部分：公式越复杂，样本内拟合噪声的自由度越大。
 - **覆盖率门槛**：候选因子有值比例低于 0.3 判不合格；截面有效股票数不足 30 的日期不计入 IC。
 

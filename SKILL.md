@@ -26,7 +26,7 @@ description: 本项目的工作说明书，agent 运行前必读：说明单轮�
 
 1. 主 agent 运行 `python gen_context.py` 生成本轮材料包 `research/evolution/context_round{轮次}.md`（在池全表含经济意义、方法表、约束、候选格式），并读 `ledger.jsonl` 上轮汇总（首轮尚无账本时跳过）。
 2. 子 agent 人数等于在池因子条数，每条在池因子分配一个子 agent，每人产出一条候选。派发只给分到的因子编号，不带方法倾向。
-3. 每个子 agent 修改分到的因子：看全部在池因子的家族、经济意义与公式，单改分到的因子，或再自选一条杂交；方法自选（14 方法是手牌，不是规定，数量不限，在规则允许范围内可任意组合使用）。产出一份候选：先写修改说明、修改理由、因子公式，再给一个 JSON 块（亲本种群编号、方法编号与名称（一个或多个）、完整公式、预期符号、一句机制假设）；主 agent 收到全部候选后，先原样存入 `research/evolution/round{轮次}_incoming.json`，再把全部候选的 JSON 块写入 `research/evolution/candidates_round{轮次}.json`。候选清单文件一律放仓库内，不放 `/tmp` 等仓库外路径。
+3. 每个子 agent 修改分到的因子：看全部在池因子的家族、经济意义与公式，单改分到的因子，或再自选一条杂交；方法自选（14 方法是手牌，不是规定，数量不限，在规则允许范围内可任意组合使用）。产出一份候选：先写修改说明、修改理由、因子公式，再给一个 JSON 块（亲本种群编号、方法编号与名称（一个或多个）、完整公式、预期符号、一句机制假设）；主 agent 收到全部候选后，先原样存入 `research/evolution/round{轮次}_incoming.json`；再统计杂交选择次数，同一条因子被选作杂交第二条超过 3 次的，退回对应子 agent 换一条杂交或改单改，重新产出；全部合规后把候选的 JSON 块写入 `research/evolution/candidates_round{轮次}.json`。候选清单文件一律放仓库内，不放 `/tmp` 等仓库外路径。
 4. 运行 `python loop.py --candidates <候选文件> --train-start <样本期起> --train-end <样本期止>`：编排器先过静态护栏，再并行回测（先轻量三项筛，入池的再算完整成绩单），然后选择与相关性数值检验（候选与在池因子逐个算相关，最高 |相关| 超过 0.95 不入池），结束后写回种群与账本。判定只用样本期数据，亲本成绩按本窗口重算。
 5. 进化轮结束后运行 `python validate.py --window <窗口号> --valid-start <验证期起> --valid-end <验证期止>`：种群冻结算验证期 IC，方向 IC（验证期 IC × 预期符号）小于零的淘汰，方向对但弱的保留。验证成绩记入账本与因子条目，种群快照存 `research/evolution/population_window{窗口}.json`。
 6. 主 agent 读本轮账本，向研究者汇报：入池名单与成绩、最优 IC 与 ICIR 变化、各方法本轮有效率、被淘汰原因分布。汇报只报数字；方法样本量小于 5 时不给下一轮方法建议。
@@ -56,6 +56,7 @@ description: 本项目的工作说明书，agent 运行前必读：说明单轮�
 
 - 公式只用 `engine_ext.py` 白名单内的算子与字段。可用字段：open、high、low、close、volume、mktcap、mktret、ivol20、resid_ret。
 - 复杂度上限：单个公式算子数不超过 15（原始种群最高为 11，G0-26）。
+- 杂交选择上限：同一条因子一轮最多被选 3 次作杂交第二条，超限候选由主 agent 退回子 agent 重新修改，loop.py 检查作兜底。
 - 滚动窗口上限：`ts_mean`、`ts_sum`、`ts_std`、`ts_min`、`ts_max`、`ts_rank`、`ts_corr`、`ts_median`、`ts_skew`、`ts_kurt`、`ts_decay`、`ts_count`、`ts_argmax`、`ts_argmin`、`ts_beta`、`ema`、`decay_linear`、`ts_slope`、`ts_product`、`ts_quantile` 这些滚动算子的窗口不超过 252 日；`delay`、`delta` 移位不限。
 - 运行环境：回测与 `loop.py` 一律用实验区 venv 的 python 运行：`~/workspace/classic-screen-20261128/venv/bin/python`。
 - 禁止按价格水平直接排序：close 为拆股调整后价格，价格水平含未来拆股信息。价格只能以收益率、比率、相对位置等形式进入公式。
