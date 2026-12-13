@@ -77,8 +77,8 @@ def _passes_selection(ic, icir, sign, p_cards):
     父进程与 worker 共用同一份规则，只写一次。"""
     dic = ic * sign
     dicir = icir * sign if icir is not None else None
-    bar = max(p_cards, key=lambda c: _dir_values(c, sign)[0])
-    bar_dic, bar_dicir = _dir_values(bar, sign)
+    # 原始因子方向强度用其自身预期符号算，不用候选符号
+    bar_dic, bar_dicir = max((_dir_values(c, ps) for c, ps in p_cards), key=lambda t: t[0])
     ok = dicir is not None and dic > bar_dic and dicir >= bar_dicir
     return ok, dic, dicir, bar_dic, bar_dicir
 
@@ -258,7 +258,8 @@ def main():
             row["判定"], row["原因"] = "不合格", "亲本不在池"
             row_by_idx[i] = row; log(f"{cid} 不合格：亲本不在池"); continue
         sign = cand.get("预期符号", 1) or 1
-        p_cards = [parent_cards[p] for p in parents]
+        p_signs = {e["种群编号"]: e["预期符号"] for e in active}
+        p_cards = [(parent_cards[p], p_signs[p]) for p in parents]
         jobs.append((cid, formula, parents, sign, p_cards))
         job_meta.append((i, row))
 
