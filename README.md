@@ -10,8 +10,6 @@ Alpha-Mining-Harness 是一套供 AI agent 在其中挖掘横截面选股因子�
 
 ![系统架构图](docs/architecture-v2.svg)
 
-## 架构图
-
 
 ## 数据
 
