@@ -5,6 +5,7 @@
 # 并行用多进程：父进程只加载一次数据，fork 继承给 worker；Windows 上 spawn 由 worker 现场加载
 # 运行顺序就是文件从上到下的顺序
 import ast, gc, json, os, sys, time
+from datetime import date, timedelta
 from multiprocessing import get_context
 
 import numpy as np
@@ -28,7 +29,7 @@ except ImportError:
 # ============================================================
 POP_PATH = os.path.join(RUN, "population.json")
 LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
-POP_CAP = 60          # 在池上限
+POP_CAP = 50          # 在池上限
 MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 15           # 候选公式总算子数上限
 ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
@@ -55,8 +56,11 @@ def _setup_engine():
             setattr(engine, attr, os.path.join(BASE, "data", os.path.basename(getattr(engine, attr))))
 
 
-def _init_worker():
+def _init_worker(seg_start=None, seg_end=None, load_end=None):
+    # spawn 进程重新导入模块，段参数须显式传入，不能靠父进程改过的全局变量
     global _WIDE
+    if seg_start:
+        bt.SEG_START, bt.SEG_END, bt.LOAD_END = seg_start, seg_end, load_end
     if _WIDE is None:
         _setup_engine()
         _WIDE = engine.load_wide()
@@ -99,6 +103,18 @@ def _max_pool_corr(sample, pool_samples, exclude_id=None):
             if best_corr is None or abs(c) > abs(best_corr):
                 best_corr, best_id = c, pid
     return best_corr, best_id
+
+
+
+def _score_parent(job):
+    """在池因子在本窗口训练期重算轻量三项：亲本比较与上限淘汰统一用本窗口成绩。"""
+    pid, formula = job
+    try:
+        fac = engine.eval_formula(formula, _WIDE)
+        fac = fac[(fac.index >= bt.SEG_START) & (fac.index <= bt.SEG_END)]
+        return pid, bt.light_metrics(fac, _WIDE)
+    except Exception:
+        return pid, {"IC均值": None, "ICIR": None, "覆盖率": None}
 
 
 def _score_one(job):
@@ -155,13 +171,21 @@ def load_candidates(path):
 # 主流程：一轮从头走到尾
 # ============================================================
 def main():
-    if len(sys.argv) < 3 or sys.argv[1] != "--candidates":
-        print("用法：python loop.py --candidates <候选文件>")
+    args = sys.argv[1:]
+    def opt(name):
+        return args[args.index(name) + 1] if name in args else None
+    cand_path = opt("--candidates")
+    train_start, train_end = opt("--train-start"), opt("--train-end")
+    if not cand_path or not train_start or not train_end:
+        print("用法：python loop.py --candidates <候选文件> --train-start YYYY-MM-DD --train-end YYYY-MM-DD")
         sys.exit(2)
+    # 本窗口样本内训练期；加载截止在训练期末之后留 45 天给 20 日标签，不读验证期因子值
+    bt.SEG_START, bt.SEG_END = train_start, train_end
+    bt.LOAD_END = (date.fromisoformat(train_end) + timedelta(days=45)).isoformat()
     pop, active = load_population()
     round_no = 1 + max(e["代数"] for e in pop["因子"])
     by_pid = {e["种群编号"]: e for e in pop["因子"]}
-    log(f"第 {round_no} 轮开始：在池 {len(active)} 条")
+    log(f"第 {round_no} 轮开始：训练期 {train_start} 至 {train_end}，在池 {len(active)} 条")
 
     # 数据只加载一次，全轮共用（并行 worker 靠 fork 继承，Windows 上 spawn 由 worker 现场加载）
     global _WIDE
@@ -169,8 +193,19 @@ def main():
     _WIDE = engine.load_wide()
     wide = _WIDE
     log(f"wide 加载完成 {wide['close'].shape}")
+    # 在池因子本窗口成绩重算：亲本比较与上限淘汰都用本窗口同一把尺子
+    p_jobs = [(e["种群编号"], e["公式"]) for e in active]
+    if N_WORKERS <= 1:
+        parent_cards = dict(_score_parent(j) for j in p_jobs)
+    else:
+        ctx = get_context("fork" if sys.platform != "win32" else "spawn")
+        with ctx.Pool(N_WORKERS, initializer=_init_worker, initargs=(bt.SEG_START, bt.SEG_END, bt.LOAD_END)) as pool:
+            parent_cards = dict(pool.map(_score_parent, p_jobs))
+    for e in active:
+        e["成绩单_IS"] = parent_cards[e["种群编号"]]
+    log(f"在池 {len(active)} 条本窗口成绩重算完成")
 
-    cands = load_candidates(sys.argv[2])
+    cands = load_candidates(cand_path)
     log(f"读入候选 {len(cands)} 条")
     row_by_idx = [None] * len(cands)  # 按原顺序记每条候选的判定行
     jobs = []       # 进回测的候选：(编号, 公式, 亲本, 预期符号, 亲本成绩单)
@@ -183,7 +218,7 @@ def main():
         parents = cand["亲本"]
         method, formula = cand["方法"], cand["公式"]
         parents_c = [by_pid[p]["经典编号"] for p in parents]
-        row = {"轮次": round_no, "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
+        row = {"轮次": round_no, "训练期": [train_start, train_end], "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
                "方法": method, "公式": formula, "预期符号": cand.get("预期符号"),
                "机制假设": cand.get("机制假设", cand.get("依据")), "判定": None, "原因": None}
 
@@ -220,7 +255,7 @@ def main():
             row_by_idx[i] = row; log(f"{cid} 不合格：公式重复"); continue
         # 通过静态护栏，进回测队列
         sign = cand.get("预期符号", 1) or 1
-        p_cards = [by_pid[p]["成绩单_IS"] for p in parents]
+        p_cards = [parent_cards[p] for p in parents]
         jobs.append((cid, formula, parents, sign, p_cards))
         job_meta.append((i, row))
 
@@ -232,7 +267,7 @@ def main():
             results = [_score_one(j) for j in jobs]
         else:
             ctx = get_context("fork" if sys.platform != "win32" else "spawn")
-            with ctx.Pool(N_WORKERS, initializer=_init_worker) as pool:
+            with ctx.Pool(N_WORKERS, initializer=_init_worker, initargs=(bt.SEG_START, bt.SEG_END, bt.LOAD_END)) as pool:
                 results = pool.map(_score_one, jobs)
 
     # 第三阶段：判定与入池（父进程，按原顺序）
@@ -287,6 +322,7 @@ def main():
         entry = {"种群编号": row["编号"], "经典编号": None, "家族": "生成",
                  "公式": row["公式"], "亲本": row["亲本"], "方法": row["方法"],
                  "代数": round_no, "成绩单_IS": card, "状态": "在池",
+                 "预期符号": row["预期符号"], "经济意义": row.get("机制假设") or "",
                  "池内最高相关": row["池内最高相关"]}
         admitted.append(entry)
         pool_samples[row["编号"]] = res["sample"]  # 本轮新入池者加入比对集，后续候选也要与它比

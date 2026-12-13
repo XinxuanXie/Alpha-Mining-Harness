@@ -61,7 +61,7 @@ def _t_of(series):
     return float(series.mean() / (sd / np.sqrt(len(series))))
 
 def compute_metrics(factor, wide):
-    """算 IC 均值、ICIR、t 值、各持有期 IC 与覆盖率（判定期限 20 日），返回字典；算不出的记 None。"""
+    """算 IC 均值、ICIR、各持有期 IC 与覆盖率（判定期限 20 日），返回字典；算不出的记 None。"""
     close = wide["close"]
     label = _label(close, JUDGE_H)
     daily = _ic_series(factor, label)
@@ -78,7 +78,7 @@ def compute_metrics(factor, wide):
     coverage = float((factor.notna() & close_in.notna()).sum().sum() / close_in.notna().sum().sum())
 
     return {
-        "IC均值": ic_mean, "ICIR": icir, "t值": t_val,
+        "IC均值": ic_mean, "ICIR": icir,
         "各持有期IC": by_h,
         "覆盖率": coverage,
     }
@@ -137,7 +137,7 @@ def scorecard(factor, wide):
     mono = float(np.corrcoef(np.arange(1, 6), pd.Series(q_avg).rank())[0, 1])
     spread = qdf["Q5"] - qdf["Q1"]
     return {
-        "IC均值": m["IC均值"], "ICIR": m["ICIR"], "t值": m["t值"],
+        "IC均值": m["IC均值"], "ICIR": m["ICIR"],
         "覆盖率": m["覆盖率"], "因子自相关": autocorr,
         "各持有期IC": m["各持有期IC"],
         "五组收益": q_avg, "分组单调性": mono,
@@ -152,7 +152,6 @@ def scorecard_text(sc):
     lines = [
         f"20日IC {r(sc['IC均值'])}",
         f"ICIR {r(sc['ICIR'], 3)}",
-        f"t值 {r(sc['t值'], 2)}",
         f"覆盖率 {r(sc['覆盖率'], 3)}",
         f"因子自相关 {r(sc['因子自相关'], 3)}",
         "持有期IC " + " ".join(f"{k}日 {r(v)}" for k, v in sc["各持有期IC"].items()),
