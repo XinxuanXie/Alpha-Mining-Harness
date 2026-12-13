@@ -79,7 +79,7 @@ Alpha-Mining-Harness 是一套供 AI agent 在其中挖掘横截面选股因子�
 
 1. `gen_context.py` 组装材料包：在池因子全表、上一轮全部候选记录、14 方法与约束。
 2. 主 agent 分工派发，子 agent 各改分到的因子，候选原样存档后写入候选文件。
-3. `loop.py --candidates <候选文件> --train-start <起> --train-end <止>`：护栏、样本期回测（轻量三项筛选，入池者算完整成绩单）、选择与相关性检验，写回种群与账本。
+3. `loop.py --candidates <候选文件> --train-start <起> --train-end <止>`：护栏、样本期回测（轻量三项）、选择与相关性检验，写回种群与账本。
 4. `validate.py --window <窗口号> --valid-start <起> --valid-end <止>`：验证期评价、方向反转淘汰、上限控制，写回种群、账本与窗口快照 `research/evolution/population_window{窗口}.json`。
 5. 窗口前移，重复。每窗口只跑一轮进化，同一段数据只筛选一次，控制选择偏差累积；探索量由子 agent 人数提供。
 

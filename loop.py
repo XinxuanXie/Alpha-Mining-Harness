@@ -119,7 +119,7 @@ def _score_parent(job):
 
 
 def _score_one(job):
-    """单个候选的回测（在 worker 进程跑）：求值 → 轻量三项 → 过选拔的再算完整成绩单。
+    """单个候选的回测（在 worker 进程跑）：求值 → 轻量三项（IC/ICIR/覆盖率）。
     只返回数据，不打印；算不出的记失败，不让一条坏候选拖垮整轮。"""
     cid, formula, parents, sign, p_cards = job
     try:
@@ -136,8 +136,7 @@ def _score_one(job):
     ic, icir = light["IC均值"], light["ICIR"]
     sample = _sample_values(fac)
     if ic is None:
-        card = bt.scorecard(fac, _WIDE)  # 无值也要留完整成绩单，与旧账本口径一致
-        return {"cid": cid, "ok": True, "light": light, "card": card, "sample": sample,
+        return {"cid": cid, "ok": True, "light": light, "card": light, "sample": sample,
                 "outcome": "淘汰", "reason": "成绩单无值", "dic": None, "bar_dic": None}
     passed, dic, dicir, bar_dic, bar_dicir = _passes_selection(ic, icir, sign, p_cards)
     if not passed:
@@ -145,8 +144,7 @@ def _score_one(job):
                 "outcome": "淘汰",
                 "reason": f"未优于亲本（亲本方向 IC {bar_dic:.4f} / 方向 ICIR {bar_dicir:.3f}，预期符号 {sign:+d}）",
                 "dic": dic, "dicir": dicir, "bar_dic": bar_dic, "bar_dicir": bar_dicir}
-    card = bt.scorecard(fac, _WIDE)
-    return {"cid": cid, "ok": True, "light": light, "card": card, "sample": sample,
+    return {"cid": cid, "ok": True, "light": light, "card": light, "sample": sample,
             "outcome": "入池", "dic": dic, "dicir": dicir, "bar_dic": bar_dic, "bar_dicir": bar_dicir}
 
 
@@ -274,7 +272,7 @@ def main():
         jobs.append((cid, formula, parents, sign, p_cards))
         job_meta.append((i, row))
 
-    # 第二阶段：并行回测（先轻量三项筛，入池的再算完整成绩单）
+    # 第二阶段：并行回测（轻量三项）
     results = []
     if jobs:
         log(f"并行回测：{len(jobs)} 条候选，{N_WORKERS} 个进程")
@@ -330,10 +328,6 @@ def main():
             continue
         # 入池
         card = res["card"]
-        if card is None:  # 兜底：worker 没算全就父进程补算
-            fac = engine.eval_formula(row["公式"], wide)
-            fac = fac[(fac.index >= bt.SEG_START) & (fac.index <= bt.SEG_END)]
-            card = bt.scorecard(fac, wide)
         entry = {"种群编号": row["编号"], "经典编号": None, "家族": "生成",
                  "公式": row["公式"], "亲本": row["亲本"], "方法": row["方法"],
                  "代数": round_no, "成绩单_IS": card, "状态": "在池",
