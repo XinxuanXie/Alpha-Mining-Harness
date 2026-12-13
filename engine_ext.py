@@ -68,13 +68,15 @@ def _precomp_fields(close, mktret):
     """预计算市场模型残差类字段（窗口固定 20 日，只用当日及以前数据）：
     ivol20 = 个股日收益对市场收益滚动回归的残差标准差（特质波动）；
     resid_ret = 当日残差收益（个股收益减窗口内拟合值）。
-    结果缓存到 data/precomp_fields.parquet，缓存存在时直接读。"""
+    结果缓存到 data/precomp_fields.parquet；缓存覆盖本次数据段时直接读，
+    覆盖不足（如样本外段超出缓存年份）时重算并覆盖缓存。"""
     if os.path.exists(PRECOMP_PATH):
         cached = pd.read_parquet(PRECOMP_PATH)
-        ivol = cached.pivot(index="date", columns=ID_COL, values="ivol20")
-        resid = cached.pivot(index="date", columns=ID_COL, values="resid_ret")
-        return (ivol.reindex(index=close.index, columns=close.columns),
-                resid.reindex(index=close.index, columns=close.columns))
+        if cached["date"].max() >= close.index.max():
+            ivol = cached.pivot(index="date", columns=ID_COL, values="ivol20")
+            resid = cached.pivot(index="date", columns=ID_COL, values="resid_ret")
+            return (ivol.reindex(index=close.index, columns=close.columns),
+                    resid.reindex(index=close.index, columns=close.columns))
     r = close / close.shift(1) - 1
     w = 20
     mean_r = r.rolling(w, min_periods=w).mean()

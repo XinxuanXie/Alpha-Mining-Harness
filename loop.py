@@ -127,7 +127,7 @@ def _score_one(job):
         return {"cid": cid, "ok": True, "light": light, "card": None, "sample": sample,
                 "outcome": "淘汰",
                 "reason": f"未优于亲本（亲本方向 IC {bar_dic:.4f} / 方向 ICIR {bar_dicir:.3f}，预期符号 {sign:+d}）",
-                "dic": dic, "bar_dic": bar_dic}
+                "dic": dic, "dicir": dicir, "bar_dic": bar_dic, "bar_dicir": bar_dicir}
     card = bt.scorecard(fac, _WIDE)
     return {"cid": cid, "ok": True, "light": light, "card": card, "sample": sample,
             "outcome": "入池", "dic": dic, "dicir": dicir, "bar_dic": bar_dic, "bar_dicir": bar_dicir}
@@ -268,7 +268,7 @@ def main():
             if res.get("dic") is None:
                 log(f"{res['cid']} 淘汰：无值")
             else:
-                log(f"{res['cid']} 淘汰：方向 IC {res['dic']:.4f} 未优于亲本 {res['bar_dic']:.4f}")
+                log(f"{res['cid']} 淘汰：方向 IC {res['dic']:.4f} / 方向 ICIR {res['dicir']:.3f}，亲本 {res['bar_dic']:.4f} / {res['bar_dicir']:.3f}")
             continue
         # 过选拔但相关性超限：不入池（成绩单照常记入账本）
         if max_corr is not None and abs(max_corr) > CORR_CAP:
