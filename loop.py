@@ -107,7 +107,7 @@ def _max_pool_corr(sample, pool_samples, exclude_id=None):
 
 
 def _score_parent(job):
-    """在池因子在本窗口训练期重算轻量三项：亲本比较与上限淘汰统一用本窗口成绩。"""
+    """在池因子在本窗口样本期重算轻量三项：亲本比较与上限淘汰统一用本窗口成绩。"""
     pid, formula = job
     try:
         fac = engine.eval_formula(formula, _WIDE)
@@ -179,13 +179,13 @@ def main():
     if not cand_path or not train_start or not train_end:
         print("用法：python loop.py --candidates <候选文件> --train-start YYYY-MM-DD --train-end YYYY-MM-DD")
         sys.exit(2)
-    # 本窗口样本内训练期；加载截止即训练期末，段末 20 日标签自动缺失，不读验证期价格
+    # 本窗口样本期；加载截止即样本期末，段末 20 日标签自动缺失，不读验证期价格
     bt.SEG_START, bt.SEG_END = train_start, train_end
     bt.LOAD_END = train_end
     pop, active = load_population()
     round_no = 1 + max(e["代数"] for e in pop["因子"])
     by_pid = {e["种群编号"]: e for e in pop["因子"]}
-    log(f"第 {round_no} 轮开始：训练期 {train_start} 至 {train_end}，在池 {len(active)} 条")
+    log(f"第 {round_no} 轮开始：样本期 {train_start} 至 {train_end}，在池 {len(active)} 条")
 
     # 数据只加载一次，全轮共用（并行 worker 靠 fork 继承，Windows 上 spawn 由 worker 现场加载）
     global _WIDE
@@ -218,7 +218,7 @@ def main():
         parents = cand["亲本"]
         method, formula = cand["方法"], cand["公式"]
         parents_c = [by_pid[p]["经典编号"] for p in parents]
-        row = {"轮次": round_no, "训练期": [train_start, train_end], "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
+        row = {"轮次": round_no, "样本期": [train_start, train_end], "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
                "方法": method, "公式": formula, "预期符号": cand.get("预期符号"),
                "机制假设": cand.get("机制假设", cand.get("依据")), "判定": None, "原因": None}
 
@@ -349,7 +349,7 @@ def main():
                     {"编号": p["种群编号"], "轮次": round_no, "原因": f"被反转版 {a['种群编号']} 替代"})
                 log(f"{p['种群编号']} 被反转版 {a['种群编号']} 替代，退出")
 
-    # 种群上限不在进化后控制：验证还会筛选，全部算完后由 validate.py 在下一窗口前按训练期 |IC| 淘汰到上限内
+    # 种群上限不在进化后控制：验证还会筛选，全部算完后由 validate.py 在下一窗口前按样本期 |IC| 淘汰到上限内
     for a in admitted:
         pop["因子"].append(a)
     now_active = [e for e in pop["因子"] if e["状态"] == "在池"]

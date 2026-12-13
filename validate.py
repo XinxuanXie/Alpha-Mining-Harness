@@ -19,7 +19,7 @@ except ImportError:
     sys.exit(2)
 
 POP_PATH = os.path.join(RUN, "population.json")
-POP_CAP = 50  # 在池上限：验证淘汰后仍超限时，按训练期 |IC| 淘汰末位
+POP_CAP = 50  # 在池上限：验证淘汰后仍超限时，按样本期 |IC| 淘汰末位
 LEDGER_PATH = os.path.join(RUN, "ledger.jsonl")
 N_WORKERS = max(1, min(4, os.cpu_count() or 1))
 _WIDE = None
@@ -99,7 +99,7 @@ def main():
         log(f"{e['种群编号']} 验证 IC {m['IC均值'] if m['IC均值'] is None else round(m['IC均值'], 4)} "
             f"方向 IC {dic if dic is None else round(dic, 4)} {verdict}")
 
-    # 上限控制在验证之后、下一窗口回测之前：仍超 50 条时按训练期 |IC| 排名淘汰末位
+    # 上限控制在验证之后、下一窗口回测之前：仍超 50 条时按样本期 |IC| 排名淘汰末位
     remaining = [e for e in active if e["状态"] == "在池"]
     while len(remaining) > POP_CAP:
         worst_e = min(remaining, key=lambda e: abs((e.get("成绩单_IS") or {}).get("IC均值") or 0))
@@ -107,7 +107,7 @@ def main():
         eliminated.append(worst_e["种群编号"])
         pop.setdefault("淘汰记录", []).append(
             {"编号": worst_e["种群编号"], "窗口": int(window),
-             "原因": "验证后仍超上限 50 条，按训练期 |IC| 淘汰末位"})
+             "原因": "验证后仍超上限 50 条，按样本期 |IC| 淘汰末位"})
         remaining.remove(worst_e)
         log(f"{worst_e['种群编号']} 验证后超上限淘汰")
 

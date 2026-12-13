@@ -1,4 +1,4 @@
-# 初始种群构建：158 条经典因子算 2000-2009 训练期 20 日 IC，按 |IC| 排名，|相关|≥0.8 贪心去重，取 30 条
+# 初始种群构建：158 条经典因子算 2000-2009 样本期 20 日 IC，按 |IC| 排名，|相关|≥0.8 贪心去重，取 30 条
 # 内存纪律：只保留每条的 IC 数字，去重时按排名一条一条现算因子值，比完即扔
 import json, os, sys
 from multiprocessing import Pool
@@ -14,7 +14,7 @@ SEG_START, SEG_END = "2000-01-01", "2009-12-31"
 CORR_LINE = 0.8
 TARGET = 30
 
-engine.LOAD_END = "2010-02-01"  # 标签需训练期末之后 20 日价格
+engine.LOAD_END = "2010-02-01"  # 标签需样本期末之后 20 日价格
 for attr in dir(engine):
     if attr.endswith("_PATH"):
         setattr(engine, attr, os.path.join(RUN, "data", os.path.basename(getattr(engine, attr))))
@@ -42,7 +42,7 @@ def main():
             if e.get("经典编号") and e.get("经济意义"):
                 sem[e["经典编号"]] = e["经济意义"]
 
-    print(f"wide 加载完成 {wide['close'].shape}，开始算 {len(entries)} 条训练期 IC", flush=True)
+    print(f"wide 加载完成 {wide['close'].shape}，开始算 {len(entries)} 条样本期 IC", flush=True)
     with Pool(3) as p:
         metrics = dict(p.map(work, entries, chunksize=2))
     scored = [(cid, m) for cid, m in metrics.items() if m["IC均值"] is not None]
@@ -90,8 +90,8 @@ def main():
         })
 
     out = {
-        "说明": "walk-forward 初始种群：2000-2009 样本内训练期 |20日IC| 排名，|相关|≥0.8 贪心去重，30条。在池上限50。",
-        "训练期": [SEG_START, SEG_END], "去重线": CORR_LINE,
+        "说明": "walk-forward 初始种群：2000-2009 样本期 |20日IC| 排名，|相关|≥0.8 贪心去重，30条。在池上限50。",
+        "样本期": [SEG_START, SEG_END], "去重线": CORR_LINE,
         "被去重": dropped, "因子": pop,
     }
     with open(pop_path, "w", encoding="utf-8") as f:
