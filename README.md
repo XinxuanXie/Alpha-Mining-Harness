@@ -10,7 +10,7 @@
 
 ## 架构图
 
-![系统架构图](docs/architecture.svg)
+![系统架构图](docs/architecture-v2.svg)
 
 ## 基本概念
 
