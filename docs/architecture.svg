@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="640" viewBox="0 0 1200 640" font-family="'PingFang SC','Microsoft YaHei','Noto Sans CJK SC',sans-serif">
+  <rect width="1200" height="640" fill="#ffffff"/>
+  <text x="600" y="42" text-anchor="middle" font-size="24" font-weight="bold" fill="#1a1a1a">Alpha-Mining-Harness 系统架构</text>
+  <text x="600" y="70" text-anchor="middle" font-size="14" fill="#666666">滚动样本外验证（walk-forward）：训练一轮进化，验证一次淘汰，窗口向前滚动</text>
+
+  <defs>
+    <marker id="arr" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#555555"/>
+    </marker>
+  </defs>
+
+  <!-- 主流程 -->
+  <g font-size="15" fill="#1a1a1a">
+    <rect x="30" y="120" width="170" height="86" rx="8" fill="#eef3fb" stroke="#7aa2d6"/>
+    <text x="115" y="152" text-anchor="middle" font-weight="bold">经典因子底池</text>
+    <text x="115" y="176" text-anchor="middle" font-size="13" fill="#555555">158 条 · pool.json</text>
+    <text x="115" y="194" text-anchor="middle" font-size="13" fill="#555555">2000–2009 |IC| 排名</text>
+
+    <rect x="240" y="120" width="170" height="86" rx="8" fill="#eef3fb" stroke="#7aa2d6"/>
+    <text x="325" y="152" text-anchor="middle" font-weight="bold">初始种群 30 条</text>
+    <text x="325" y="176" text-anchor="middle" font-size="13" fill="#555555">相关 ≥0.8 去重</text>
+    <text x="325" y="194" text-anchor="middle" font-size="13" fill="#555555">在池上限 50 条</text>
+
+    <rect x="450" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
+    <text x="535" y="152" text-anchor="middle" font-weight="bold">材料包</text>
+    <text x="535" y="176" text-anchor="middle" font-size="13" fill="#555555">家族 · 经济意义 · 公式</text>
+    <text x="535" y="194" text-anchor="middle" font-size="13" fill="#b3541e">不含回测成绩</text>
+
+    <rect x="660" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
+    <text x="745" y="152" text-anchor="middle" font-weight="bold">子 agent 盲选生成</text>
+    <text x="745" y="176" text-anchor="middle" font-size="13" fill="#555555">自选单改或杂交</text>
+    <text x="745" y="194" text-anchor="middle" font-size="13" fill="#555555">14 方法自选组合</text>
+
+    <rect x="870" y="120" width="170" height="86" rx="8" fill="#fdf6e9" stroke="#d9b36c"/>
+    <text x="955" y="152" text-anchor="middle" font-weight="bold">审核 agent</text>
+    <text x="955" y="176" text-anchor="middle" font-size="13" fill="#555555">只查合理性</text>
+    <text x="955" y="194" text-anchor="middle" font-size="13" fill="#555555">机制与公式对得上</text>
+
+    <line x1="200" y1="163" x2="236" y2="163" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="410" y1="163" x2="446" y2="163" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="620" y1="163" x2="656" y2="163" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="830" y1="163" x2="866" y2="163" stroke="#555555" marker-end="url(#arr)"/>
+
+    <!-- 第二行 -->
+    <rect x="870" y="280" width="170" height="96" rx="8" fill="#eaf6ee" stroke="#6db98a"/>
+    <text x="955" y="312" text-anchor="middle" font-weight="bold">进化判定 loop.py</text>
+    <text x="955" y="336" text-anchor="middle" font-size="13" fill="#555555">训练期回测 · 护栏</text>
+    <text x="955" y="354" text-anchor="middle" font-size="13" fill="#555555">方向 IC 高于亲本入池</text>
+    <text x="955" y="372" text-anchor="middle" font-size="13" fill="#555555">相关 &gt;0.95 不入池</text>
+
+    <rect x="660" y="280" width="170" height="96" rx="8" fill="#eaf6ee" stroke="#6db98a"/>
+    <text x="745" y="312" text-anchor="middle" font-weight="bold">种群更新</text>
+    <text x="745" y="336" text-anchor="middle" font-size="13" fill="#555555">population.json</text>
+    <text x="745" y="354" text-anchor="middle" font-size="13" fill="#555555">超 50 条按 |IC| 淘汰</text>
+    <text x="745" y="372" text-anchor="middle" font-size="13" fill="#555555">账本 ledger.jsonl</text>
+
+    <rect x="450" y="280" width="170" height="96" rx="8" fill="#fdeeee" stroke="#d68a8a"/>
+    <text x="535" y="312" text-anchor="middle" font-weight="bold">样本外验证</text>
+    <text x="535" y="336" text-anchor="middle" font-size="13" fill="#555555">validate.py</text>
+    <text x="535" y="354" text-anchor="middle" font-size="13" fill="#555555">验证期方向 IC &lt; 0 淘汰</text>
+    <text x="535" y="372" text-anchor="middle" font-size="13" fill="#555555">方向对但弱的保留</text>
+
+    <rect x="240" y="280" width="170" height="96" rx="8" fill="#f3eefb" stroke="#a58ad6"/>
+    <text x="325" y="312" text-anchor="middle" font-weight="bold">下一窗口</text>
+    <text x="325" y="336" text-anchor="middle" font-size="13" fill="#555555">窗口整体前移三年</text>
+    <text x="325" y="354" text-anchor="middle" font-size="13" fill="#555555">验证段解锁进训练</text>
+    <text x="325" y="372" text-anchor="middle" font-size="13" fill="#555555">存活者成为亲本</text>
+
+    <line x1="955" y1="206" x2="955" y2="276" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="870" y1="328" x2="834" y2="328" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="660" y1="328" x2="624" y2="328" stroke="#555555" marker-end="url(#arr)"/>
+    <line x1="450" y1="328" x2="414" y2="328" stroke="#555555" marker-end="url(#arr)"/>
+    <path d="M325,280 L325,238 L500,238 L500,210" fill="none" stroke="#555555" stroke-dasharray="5,4" marker-end="url(#arr)"/>
+    <text x="412" y="230" text-anchor="middle" font-size="12" fill="#666666">滚动重复</text>
+  </g>
+
+  <!-- 时间轴 -->
+  <g font-size="13" fill="#1a1a1a">
+    <text x="30" y="448" font-size="16" font-weight="bold">时间窗口</text>
+    <rect x="30" y="466" width="330" height="34" fill="#7aa2d6"/>
+    <rect x="360" y="466" width="110" height="34" fill="#d68a8a"/>
+    <text x="195" y="488" text-anchor="middle" fill="#ffffff">窗口一训练 2000–2009</text>
+    <text x="415" y="488" text-anchor="middle" fill="#ffffff">验证 10–12</text>
+    <rect x="140" y="508" width="330" height="34" fill="#7aa2d6"/>
+    <rect x="470" y="508" width="110" height="34" fill="#d68a8a"/>
+    <text x="305" y="530" text-anchor="middle" fill="#ffffff">窗口二训练 2003–2012</text>
+    <text x="525" y="530" text-anchor="middle" fill="#ffffff">验证 13–15</text>
+    <rect x="250" y="550" width="330" height="34" fill="#7aa2d6"/>
+    <rect x="580" y="550" width="150" height="34" fill="#d68a8a"/>
+    <text x="415" y="572" text-anchor="middle" fill="#ffffff">窗口三训练 2006–2015</text>
+    <text x="655" y="572" text-anchor="middle" fill="#ffffff">验证 2016–2019</text>
+    <rect x="780" y="466" width="390" height="118" rx="8" fill="#f2f2f2" stroke="#999999" stroke-dasharray="6,4"/>
+    <text x="975" y="512" text-anchor="middle" font-weight="bold" fill="#555555">留出段 2020–2026</text>
+    <text x="975" y="538" text-anchor="middle" fill="#666666">运行期间封存，不参与任何决策</text>
+    <text x="975" y="560" text-anchor="middle" fill="#666666">系统定型后一次性打开做最终检验</text>
+  </g>
+</svg>
