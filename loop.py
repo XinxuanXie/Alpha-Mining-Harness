@@ -349,17 +349,10 @@ def main():
                     {"编号": p["种群编号"], "轮次": round_no, "原因": f"被反转版 {a['种群编号']} 替代"})
                 log(f"{p['种群编号']} 被反转版 {a['种群编号']} 替代，退出")
 
-    # 种群上限：超限时按 IC 淘汰末位
+    # 种群上限不在进化后控制：验证还会筛选，全部算完后由 validate.py 在下一窗口前按训练期 |IC| 淘汰到上限内
     for a in admitted:
         pop["因子"].append(a)
     now_active = [e for e in pop["因子"] if e["状态"] == "在池"]
-    while len(now_active) > POP_CAP:
-        worst_e = min(now_active, key=lambda e: abs(e["成绩单_IS"]["IC均值"] or 0))
-        worst_e["状态"] = "淘汰"
-        pop.setdefault("淘汰记录", []).append(
-            {"编号": worst_e["种群编号"], "轮次": round_no, "原因": "种群超上限，按 |IC| 淘汰末位"})
-        now_active.remove(worst_e)
-        log(f"{worst_e['种群编号']} 超上限淘汰")
 
     # 写回种群与记账
     with open(POP_PATH, "w", encoding="utf-8") as f:
