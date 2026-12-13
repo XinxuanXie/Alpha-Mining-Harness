@@ -315,10 +315,10 @@ def main():
         pop["因子"].append(a)
     now_active = [e for e in pop["因子"] if e["状态"] == "在池"]
     while len(now_active) > POP_CAP:
-        worst_e = min(now_active, key=lambda e: e["成绩单_IS"]["IC均值"])
+        worst_e = min(now_active, key=lambda e: abs(e["成绩单_IS"]["IC均值"]))
         worst_e["状态"] = "淘汰"
         pop.setdefault("淘汰记录", []).append(
-            {"编号": worst_e["种群编号"], "轮次": round_no, "原因": "种群超上限，按 IC 淘汰末位"})
+            {"编号": worst_e["种群编号"], "轮次": round_no, "原因": "种群超上限，按 |IC| 淘汰末位"})
         now_active.remove(worst_e)
         log(f"{worst_e['种群编号']} 超上限淘汰")
 
