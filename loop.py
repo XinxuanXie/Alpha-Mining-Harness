@@ -179,9 +179,9 @@ def main():
     if not cand_path or not train_start or not train_end:
         print("用法：python loop.py --candidates <候选文件> --train-start YYYY-MM-DD --train-end YYYY-MM-DD")
         sys.exit(2)
-    # 本窗口样本内训练期；加载截止在训练期末之后留 45 天给 20 日标签，不读验证期因子值
+    # 本窗口样本内训练期；加载截止即训练期末，段末 20 日标签自动缺失，不读验证期价格
     bt.SEG_START, bt.SEG_END = train_start, train_end
-    bt.LOAD_END = (date.fromisoformat(train_end) + timedelta(days=45)).isoformat()
+    bt.LOAD_END = train_end
     pop, active = load_population()
     round_no = 1 + max(e["代数"] for e in pop["因子"])
     by_pid = {e["种群编号"]: e for e in pop["因子"]}
@@ -254,6 +254,9 @@ def main():
             row["判定"], row["原因"] = "不合格", "公式与种群已有条目完全相同"
             row_by_idx[i] = row; log(f"{cid} 不合格：公式重复"); continue
         # 通过静态护栏，进回测队列
+        if any(p not in parent_cards for p in parents):
+            row["判定"], row["原因"] = "不合格", "亲本不在池"
+            row_by_idx[i] = row; log(f"{cid} 不合格：亲本不在池"); continue
         sign = cand.get("预期符号", 1) or 1
         p_cards = [parent_cards[p] for p in parents]
         jobs.append((cid, formula, parents, sign, p_cards))
@@ -351,7 +354,7 @@ def main():
         pop["因子"].append(a)
     now_active = [e for e in pop["因子"] if e["状态"] == "在池"]
     while len(now_active) > POP_CAP:
-        worst_e = min(now_active, key=lambda e: abs(e["成绩单_IS"]["IC均值"]))
+        worst_e = min(now_active, key=lambda e: abs(e["成绩单_IS"]["IC均值"] or 0))
         worst_e["状态"] = "淘汰"
         pop.setdefault("淘汰记录", []).append(
             {"编号": worst_e["种群编号"], "轮次": round_no, "原因": "种群超上限，按 |IC| 淘汰末位"})
@@ -364,7 +367,7 @@ def main():
     with open(LEDGER_PATH, "a", encoding="utf-8") as f:
         for row in ledger:
             f.write(json.dumps(row, ensure_ascii=False, default=float) + "\n")
-        best = max(now_active, key=lambda e: e["成绩单_IS"]["IC均值"])
+        best = max(now_active, key=lambda e: abs(e["成绩单_IS"]["IC均值"] or 0))
         summary = {"轮次": round_no, "汇总": True, "生成": len(cands),
                    "入池": sum(1 for r in ledger if r["判定"] == "入池"),
                    "在池总数": len(now_active),

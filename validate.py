@@ -59,7 +59,7 @@ def main():
         print("用法：python validate.py --window <窗口号> --valid-start YYYY-MM-DD --valid-end YYYY-MM-DD")
         sys.exit(2)
     bt.SEG_START, bt.SEG_END = valid_start, valid_end
-    bt.LOAD_END = (date.fromisoformat(valid_end) + timedelta(days=45)).isoformat()
+    bt.LOAD_END = valid_end  # 加载截止即验证期末，段末标签自动缺失，不读下一段价格
 
     pop = json.load(open(POP_PATH, encoding="utf-8"))
     active = [e for e in pop["因子"] if e["状态"] == "在池"]
@@ -85,13 +85,13 @@ def main():
             {"窗口": int(window), "验证期": [valid_start, valid_end],
              "IC": m["IC均值"], "ICIR": m["ICIR"], "方向IC": dic})
         verdict = "保留"
-        if dic is not None and dic < 0:
+        if dic is None or dic < 0:
             verdict = "淘汰"
             e["状态"] = "淘汰"
             eliminated.append(e["种群编号"])
             pop.setdefault("淘汰记录", []).append(
                 {"编号": e["种群编号"], "窗口": int(window),
-                 "原因": f"样本外验证方向 IC {dic:.4f} 小于零"})
+                 "原因": "样本外验证无值" if dic is None else f"样本外验证方向 IC {dic:.4f} 小于零，方向反转"})
         rows.append({"窗口": int(window), "验证期": [valid_start, valid_end],
                      "编号": e["种群编号"], "验证IC": m["IC均值"], "验证ICIR": m["ICIR"],
                      "方向IC": dic, "判定": verdict})
