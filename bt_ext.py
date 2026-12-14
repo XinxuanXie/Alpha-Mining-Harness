@@ -32,9 +32,9 @@ def _label(close, h):
 
 def _ic_series(factor, label):
     """逐日截面 Spearman 相关，返回去掉缺失日的日 IC 序列。"""
-    fr = factor.rank(axis=1, method="average")
-    lr = label.rank(axis=1, method="average")
-    mask = fr.notna() & lr.notna()
+    mask = factor.notna() & label.notna()
+    fr = factor.where(mask).rank(axis=1, method="average")
+    lr = label.where(mask).rank(axis=1, method="average")
     f = fr.where(mask).fillna(0.0)
     l = lr.where(mask).fillna(0.0)
     n = mask.sum(axis=1).astype(float)

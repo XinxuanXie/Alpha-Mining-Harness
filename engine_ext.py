@@ -21,7 +21,7 @@ LOAD_END = "2016-12-31"   # 数据加载截止日（回测脚本按数据段改�
 ID_COL = "permno"          # 股票标识列
 FIELDS = ["open", "high", "low", "close", "volume", "mktcap", "mktret",
           "ivol20", "resid_ret"]  # 公式可用字段（mktret 为市场收益；ivol20、resid_ret 为程序预计算的市场模型残差类字段，窗口固定 20 日）
-MIN_STOCKS = 10            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
+MIN_STOCKS = 30            # 当日参与 IC 计算的股票少于此数，当日 IC 记缺失
 SECTOR_OF = {}             # permno（int）→ GICS 行业名；load_wide 时填充
 
 # ============================================================
