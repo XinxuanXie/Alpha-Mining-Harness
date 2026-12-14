@@ -34,7 +34,7 @@ MIN_FRAC = 0.3        # 候选因子有值比例低于此值判不合格
 OP_CAP = 15           # 候选公式总算子数上限
 ROLL_WINDOW_MAX = 252  # 滚动窗口算子窗口上限（日）；delay/delta 移位不限
 HYBRID_CAP = 3        # 同一条因子一轮最多被选作杂交第二条的次数
-CORR_CAP = 0.95       # 候选与在池因子最高 |相关| 上限，超过不入池（与建池去重口径一致）
+CORR_CAP = 0.80       # 候选与在池因子最高 |相关| 上限，超过不入池
 ROLL_WINDOW_OPS = {"ts_mean", "ts_sum", "ts_std", "ts_min", "ts_max", "ts_rank", "ts_corr",
                    "ts_median", "ts_skew", "ts_kurt", "ts_decay", "ts_count", "ts_argmax", "ts_argmin",
                    "ts_beta", "ema", "decay_linear", "ts_slope", "ts_product", "ts_quantile"}
