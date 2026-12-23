@@ -4,7 +4,7 @@
 
 Alpha-Mining-Harness (AMH) is a research harness for evolving cross-sectional equity factors with LLM sub-agents, deterministic formula checks, population admission rules, and auditable candidate records.
 
-This repository is my fork of [sun97956/Alpha-Mining-Harness](https://github.com/sun97956/Alpha-Mining-Harness). The upstream architecture and original system design belong to the upstream project and its contributors. This fork documents my work on the controlled evolution workflow, candidate-record organization, and reporting.
+This repository is a fork of [sun97956/Alpha-Mining-Harness](https://github.com/sun97956/Alpha-Mining-Harness). The upstream architecture and original system design belong to the upstream project and its contributors.
 
 For the broader research history, see the main project repository: [Auto-Alpha](https://github.com/XinxuanXie/Auto-Alpha).
 
