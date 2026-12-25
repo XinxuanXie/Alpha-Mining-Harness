@@ -1,6 +1,6 @@
 # 种群进化编排器：读候选文件，静态护栏 → 并行回测 → 选择 → 写回种群 → 记账
 # 生成由子 agent 完成（见 SKILL.md），本文件不生成候选；必须带 --candidates 运行
-# 回测分两阶段：先轻量三项（20 日 IC、ICIR、覆盖率）筛选，入池的再算完整 15 项成绩单
+# 回测只算轻量三项（20 日 IC、ICIR、覆盖率），成绩单另记方向 IC / 方向 ICIR
 # 相关性数值检验：候选与在池因子逐个算相关，最高 |相关| 超过 CORR_CAP 的不入池（反转版排除被替换的亲本）
 # 并行用多进程：父进程只加载一次数据，fork 继承给 worker；Windows 上 spawn 由 worker 现场加载
 # 运行顺序就是文件从上到下的顺序
@@ -151,9 +151,37 @@ def _score_one(job):
 # ============================================================
 # 读种群：拿到在池因子和它们的成绩
 # ============================================================
+def _with_direction(card, sign):
+    """成绩单统一格式：轻量三项 + 方向 IC / 方向 ICIR（= 原值 × 预期符号）。"""
+    ic, icir = card.get("IC均值"), card.get("ICIR")
+    return {"IC均值": ic, "ICIR": icir, "覆盖率": card.get("覆盖率"),
+            "方向IC": ic * sign if ic is not None else None,
+            "方向ICIR": icir * sign if icir is not None else None}
+
+
 def load_population():
     with open(POP_PATH, encoding="utf-8") as f:
         pop = json.load(f)
+    # 旧记录补齐统一字段（缺的填空值），保证每条因子字段一致
+    pop.setdefault("在池上限", POP_CAP)
+    pop.setdefault("淘汰记录", [])
+    for e in pop["因子"]:
+        e.setdefault("来源", "经典" if e.get("经典编号") else "生成")
+        e["亲本"] = e.get("亲本") or []
+        e.setdefault("亲本经典编号", [])
+        e["方法"] = e.get("方法") or []
+        if isinstance(e["方法"], str):
+            e["方法"] = [e["方法"]]
+        e.setdefault("入池轮次", e.get("代数", 0))
+        e.setdefault("经济意义", "")
+        e.setdefault("机制假设", "")
+        e.setdefault("成绩样本期", pop.get("样本期"))
+        if e.get("成绩单_IS"):
+            e["成绩单_IS"] = _with_direction(e["成绩单_IS"], e.get("预期符号") or 1)
+        e.setdefault("池内最高相关", None)
+        e.setdefault("最高相关因子", None)
+        e.setdefault("验证记录", [])
+        e.setdefault("淘汰原因", None)
     active = [e for e in pop["因子"] if e["状态"] == "在池"]
     return pop, active
 
@@ -201,7 +229,8 @@ def main():
         with ctx.Pool(N_WORKERS, initializer=_init_worker, initargs=(bt.SEG_START, bt.SEG_END, bt.LOAD_END)) as pool:
             parent_cards = dict(pool.map(_score_parent, p_jobs))
     for e in active:
-        e["成绩单_IS"] = parent_cards[e["种群编号"]]
+        e["成绩单_IS"] = _with_direction(parent_cards[e["种群编号"]], e["预期符号"])
+        e["成绩样本期"] = [train_start, train_end]
     log(f"在池 {len(active)} 条本窗口成绩重算完成")
 
     cands = load_candidates(cand_path)
@@ -219,6 +248,8 @@ def main():
         cid = f"G{round_no}-{i + 1:02d}"
         parents = cand["亲本"]
         method, formula = cand["方法"], cand["公式"]
+        if isinstance(method, str):
+            method = [method]
         parents_c = [by_pid[p]["经典编号"] for p in parents]
         row = {"轮次": round_no, "样本期": [train_start, train_end], "编号": cid, "亲本": parents, "亲本经典编号": parents_c,
                "方法": method, "公式": formula, "预期符号": cand.get("预期符号"),
@@ -327,12 +358,17 @@ def main():
             log(f"{row['编号']} 淘汰：与 {max_corr_id} 相关 {max_corr:.3f} 超上限 {CORR_CAP}")
             continue
         # 入池
-        card = res["card"]
-        entry = {"种群编号": row["编号"], "经典编号": None, "家族": "生成",
-                 "公式": row["公式"], "亲本": row["亲本"], "方法": row["方法"],
-                 "代数": round_no, "成绩单_IS": card, "状态": "在池",
-                 "预期符号": row["预期符号"], "经济意义": row.get("机制假设") or "",
-                 "池内最高相关": row["池内最高相关"]}
+        card = _with_direction(res["card"], row["预期符号"] or 1)
+        _families = {by_pid[p]["家族"] for p in row["亲本"]}
+        entry = {"种群编号": row["编号"], "来源": "生成", "经典编号": None,
+                 "家族": _families.pop() if len(_families) == 1 else "杂交",
+                 "公式": row["公式"], "预期符号": row["预期符号"],
+                 "亲本": row["亲本"], "亲本经典编号": row["亲本经典编号"], "方法": row["方法"],
+                 "代数": round_no, "入池轮次": round_no,
+                 "经济意义": "", "机制假设": row.get("机制假设") or "",
+                 "成绩样本期": [train_start, train_end], "成绩单_IS": card,
+                 "池内最高相关": row["池内最高相关"], "最高相关因子": row["最高相关因子"],
+                 "验证记录": [], "状态": "在池", "淘汰原因": None}
         admitted.append(entry)
         pool_samples[row["编号"]] = res["sample"]  # 本轮新入池者加入比对集，后续候选也要与它比
         row["成绩单_IS"] = card
@@ -351,6 +387,7 @@ def main():
             p = by_pid[a["亲本"][0]]
             if p["状态"] == "在池":
                 p["状态"] = "淘汰"
+                p["淘汰原因"] = f"被反转版 {a['种群编号']} 替代"
                 pop.setdefault("淘汰记录", []).append(
                     {"编号": p["种群编号"], "轮次": round_no, "原因": f"被反转版 {a['种群编号']} 替代"})
                 log(f"{p['种群编号']} 被反转版 {a['种群编号']} 替代，退出")

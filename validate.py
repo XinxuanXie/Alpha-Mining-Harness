@@ -84,11 +84,12 @@ def main():
         dic = m["IC均值"] * sign if m["IC均值"] is not None else None
         e.setdefault("验证记录", []).append(
             {"窗口": int(window), "验证期": [valid_start, valid_end],
-             "IC": m["IC均值"], "ICIR": m["ICIR"], "方向IC": dic})
+             "IC": m["IC均值"], "ICIR": m["ICIR"], "覆盖率": m.get("覆盖率"), "方向IC": dic})
         verdict = "保留"
         if dic is None or dic < 0:
             verdict = "淘汰"
             e["状态"] = "淘汰"
+            e["淘汰原因"] = "样本外验证无值" if dic is None else f"样本外验证方向 IC {dic:.4f} 小于零，方向反转"
             eliminated.append(e["种群编号"])
             pop.setdefault("淘汰记录", []).append(
                 {"编号": e["种群编号"], "窗口": int(window),
@@ -104,6 +105,7 @@ def main():
     while len(remaining) > POP_CAP:
         worst_e = min(remaining, key=lambda e: abs((e.get("成绩单_IS") or {}).get("IC均值") or 0))
         worst_e["状态"] = "淘汰"
+        worst_e["淘汰原因"] = "验证后仍超上限 70 条，按样本期 |IC| 淘汰末位"
         eliminated.append(worst_e["种群编号"])
         pop.setdefault("淘汰记录", []).append(
             {"编号": worst_e["种群编号"], "窗口": int(window),

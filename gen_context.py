@@ -32,11 +32,11 @@ def main():
     lines.append("主 agent 读本包：按在池因子条数派子 agent，每条在池因子分配一个子 agent，每人产出一条候选。派发只给分到的因子编号，不带方法倾向。每个子 agent 修改分到的因子，或再自选一条杂交，方法自选。材料包含上一轮全部候选记录。")
     lines.append("每份候选给出：亲本种群编号（1 或 2 个，实际使用的因子）、方法编号与名称、完整公式、预期符号、一句机制假设（这次修改为什么应该有效）。\n")
     lines.append("## 在池因子（按编号排序）\n")
-    lines.append("编号 | 家族 | 池内最高相关 | 经济意义 | 公式")
+    lines.append("编号 | 家族 | 池内最高相关 | 经济意义/机制假设 | 公式")
     for e in active:
         corr = e.get("池内最高相关")
         corr_s = f"{corr:.2f}" if corr is not None else ""
-        lines.append(f"{e['种群编号']} | {e.get('家族','')} | {corr_s} | {e.get('经济意义','')} | {e['公式']}")
+        lines.append(f"{e['种群编号']} | {e.get('家族','')} | {corr_s} | {e.get('经济意义') or e.get('机制假设','')} | {e['公式']}")
     # 上一轮全部候选记录：改的因子、方法、公式、机制假设、判定与表现
     ledger_path = os.path.join(RUN, "ledger.jsonl")
     if round_no > 1 and os.path.exists(ledger_path):

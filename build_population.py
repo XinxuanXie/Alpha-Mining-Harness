@@ -91,26 +91,34 @@ def main():
     pop = []
     for i, cid in enumerate(kept, 1):
         e, m = by_id[cid], metrics[cid]
-        maxc = 0.0
+        maxc, max_with = 0.0, None
         for k in kept:
             if k != cid:
                 x, y = arrays[k], arrays[cid]
                 mask = np.isfinite(x) & np.isfinite(y)
                 if mask.sum() >= 100:
-                    maxc = max(maxc, abs(float(np.corrcoef(x[mask], y[mask])[0, 1])))
+                    c = abs(float(np.corrcoef(x[mask], y[mask])[0, 1]))
+                    if c > maxc:
+                        maxc, max_with = c, k
+        sign = 1 if m["IC均值"] >= 0 else -1
         pop.append({
-            "种群编号": f"G0-{i:02d}", "经典编号": cid, "家族": e["家族"],
-            "公式": e["公式"], "亲本": None, "方法": None, "代数": 0,
-            "成绩单_IS": m, "状态": "在池",
-            "预期符号": 1 if m["IC均值"] >= 0 else -1,
-            "经济意义": sem.get(cid, ""),
+            "种群编号": f"G0-{i:02d}", "来源": "经典", "经典编号": cid, "家族": e["家族"],
+            "公式": e["公式"], "预期符号": sign,
+            "亲本": [], "亲本经典编号": [], "方法": [], "代数": 0, "入池轮次": 0,
+            "经济意义": sem.get(cid, ""), "机制假设": "",
+            "成绩样本期": [SEG_START, SEG_END],
+            "成绩单_IS": {"IC均值": m["IC均值"], "ICIR": m["ICIR"], "覆盖率": m["覆盖率"],
+                          "方向IC": m["IC均值"] * sign,
+                          "方向ICIR": m["ICIR"] * sign if m["ICIR"] is not None else None},
             "池内最高相关": round(maxc, 3),
+            "最高相关因子": f"G0-{kept.index(max_with) + 1:02d}" if max_with else None,
+            "验证记录": [], "状态": "在池", "淘汰原因": None,
         })
 
     out = {
         "说明": "walk-forward 初始种群：2000-2009 样本期 |20日IC| 排名，|相关|≥0.8 贪心去重，50条。在池上限70。",
-        "样本期": [SEG_START, SEG_END], "去重线": CORR_LINE,
-        "被去重": dropped, "因子": pop,
+        "样本期": [SEG_START, SEG_END], "去重线": CORR_LINE, "在池上限": 70,
+        "被去重": dropped, "淘汰记录": [], "因子": pop,
     }
     with open(pop_path, "w", encoding="utf-8") as f:
         json.dump(out, f, ensure_ascii=False, indent=2, default=float)
