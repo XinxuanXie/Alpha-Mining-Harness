@@ -25,22 +25,25 @@ def work(e):
     try:
         f = engine.eval_formula(e["公式"], wide)
         f = f[(f.index >= SEG_START) & (f.index <= SEG_END)]
-        return e["编号"], bt.light_metrics(f, wide)
+        return e["经典编号"], bt.light_metrics(f, wide)
     except Exception as ex:
-        return e["编号"], {"IC均值": None, "ICIR": None, "覆盖率": None, "错误": str(ex)}
+        return e["经典编号"], {"IC均值": None, "ICIR": None, "覆盖率": None, "错误": str(ex)}
 
 
 def main():
     pool = json.load(open(os.path.join(RUN, "pool.json"), encoding="utf-8"))
     entries = pool["因子"]
-    by_id = {e["编号"]: e for e in entries}
-    # 经济意义沿用现有种群里已有的文本，重建不丢
-    sem = {}
+    by_id = {e["经典编号"]: e for e in entries}
+    # 经济意义与机制假设沿用底池与现有种群里已有的文本（种群优先），重建不丢、不写空
+    sem = {e["经典编号"]: e["经济意义"] for e in entries if e.get("经济意义")}
+    mech = {e["经典编号"]: e["机制假设"] for e in entries if e.get("机制假设")}
     pop_path = os.path.join(RUN, "population.json")
     if os.path.exists(pop_path):
         for e in json.load(open(pop_path, encoding="utf-8"))["因子"]:
             if e.get("经典编号") and e.get("经济意义"):
                 sem[e["经典编号"]] = e["经济意义"]
+            if e.get("经典编号") and e.get("机制假设"):
+                mech[e["经典编号"]] = e["机制假设"]
 
     # IC 缓存：同一样本期同一公式只算一次，重建种群直接复用
     cache_path = os.path.join(RUN, "data", "ic_cache.json")
@@ -51,7 +54,7 @@ def main():
     for e in entries:
         key = f"{SEG_START}|{SEG_END}|{e['公式']}"
         if key in cache:
-            metrics[e["编号"]] = cache[key]
+            metrics[e["经典编号"]] = cache[key]
         else:
             todo.append(e)
     print(f"wide 加载完成 {wide['close'].shape}，IC 缓存命中 {len(metrics)} 条，待算 {len(todo)} 条", flush=True)
@@ -60,7 +63,7 @@ def main():
             fresh = dict(p.map(work, todo, chunksize=2))
         metrics.update(fresh)
         for e in todo:
-            cache[f"{SEG_START}|{SEG_END}|{e['公式']}"] = fresh[e["编号"]]
+            cache[f"{SEG_START}|{SEG_END}|{e['公式']}"] = fresh[e["经典编号"]]
         with open(cache_path, "w", encoding="utf-8") as f:
             json.dump(cache, f, ensure_ascii=False, default=float)
     scored = [(cid, m) for cid, m in metrics.items() if m["IC均值"] is not None]
@@ -102,10 +105,10 @@ def main():
                         maxc, max_with = c, k
         sign = 1 if m["IC均值"] >= 0 else -1
         pop.append({
-            "种群编号": f"G0-{i:02d}", "来源": "经典", "经典编号": cid, "家族": e["家族"],
+            "种群编号": f"G0-{i:02d}", "来源": "经典", "经典编号": cid, "名称": e.get("名称", ""), "家族": e["家族"],
             "公式": e["公式"], "预期符号": sign,
             "亲本": [], "亲本经典编号": [], "方法": [], "代数": 0, "入池轮次": 0,
-            "经济意义": sem.get(cid, ""), "机制假设": "",
+            "经济意义": sem.get(cid, ""), "机制假设": mech.get(cid, ""),
             "成绩样本期": [SEG_START, SEG_END],
             "成绩单_IS": {"IC均值": m["IC均值"], "ICIR": m["ICIR"], "覆盖率": m["覆盖率"],
                           "方向IC": m["IC均值"] * sign,

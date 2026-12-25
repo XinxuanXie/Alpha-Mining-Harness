@@ -167,6 +167,7 @@ def load_population():
     pop.setdefault("淘汰记录", [])
     for e in pop["因子"]:
         e.setdefault("来源", "经典" if e.get("经典编号") else "生成")
+        e.setdefault("名称", "")
         e["亲本"] = e.get("亲本") or []
         e.setdefault("亲本经典编号", [])
         e["方法"] = e.get("方法") or []
@@ -360,7 +361,7 @@ def main():
         # 入池
         card = _with_direction(res["card"], row["预期符号"] or 1)
         _families = {by_pid[p]["家族"] for p in row["亲本"]}
-        entry = {"种群编号": row["编号"], "来源": "生成", "经典编号": None,
+        entry = {"种群编号": row["编号"], "来源": "生成", "经典编号": None, "名称": "",
                  "家族": _families.pop() if len(_families) == 1 else "杂交",
                  "公式": row["公式"], "预期符号": row["预期符号"],
                  "亲本": row["亲本"], "亲本经典编号": row["亲本经典编号"], "方法": row["方法"],
